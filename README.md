@@ -50,4 +50,4 @@ created or officially endorsed by JP Hakoluoto.
 ## Contact
 
 For questions about LokiChess or commercial support, contact:
-jp.hakoluoto@gmail.com
+jiidu1337@gmail.com
