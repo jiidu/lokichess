@@ -1,4 +1,7 @@
 // openings.js - Extended Library of Openings, Defenses, Traps & Historical Positions
+// Part of LokiChess, Copyright (c) 2026 JP Hakoluoto - https://github.com/jiidu/lokichess
+// Licensed under the GNU GPL v3 or later with additional terms (see LICENSE).
+// Keys must be in Standard Algebraic Notation; `npm test` checks every line.
 const CHESS_OPENINGS = {
     // --- Classical King's Pawn Openings (1.e4 e5) ---
     "e4 e5": "📖 King's Pawn Game (Open Game)\nThe most classical chess start, fighting for immediate center dominance.",
@@ -80,7 +83,7 @@ const CHESS_OPENINGS = {
     "d4 d5 Nf3 Nf6 c4 e6 Nc3 c5": "📖 Tarrasch Defense\nBlack accepts an Isolated Queen's Pawn (IQP) for free piece play.",
     "d4 d5 e4": "⚠️ Blackmar-Diemer Gambit\nWhite sacrifices a pawn on move 2 for rapid development and open lines!",
     "d4 d5 Bf4": "📖 London System\nA solid, flexible setup popular for its universal schematic play.",
-    "d4 d5 Nf3 Nf6 BF4": "📖 London System: Main Line",
+    "d4 d5 Nf3 Nf6 Bf4": "📖 London System: Main Line",
     "d4 d5 c4 e5": "📖 Albin Countergambit\nBlack gambits e5 to create a dangerous wedge pawn on d3!",
 
     // --- Indian Defenses (1.d4 Nf6) ---

@@ -17,50 +17,61 @@ This guide is for developers who want to understand, run or change LokiChess. Fo
 
 ## Overview
 
-LokiChess is a single-page browser chess game with no dependencies to install (v0.8.12). It is one `index.html` plus an openings data file, with Stockfish as the AI opponent. It is served as static files from GitHub Pages at [lokichess.com](https://lokichess.com). License: GPL-3.0.
+LokiChess is a single-page browser chess game by JP Hakoluoto with no dependencies to install (v0.9.0). It is one `index.html`, a rules engine (`chess-rules.js`) and an openings data file, with Stockfish 19 as the AI opponent. It is served as static files from GitHub Pages at [lokichess.com](https://lokichess.com). License: GPL-3.0-or-later with additional attribution terms (see [LICENSE](LICENSE)).
 
 Features:
 
 - **Game modes:** Player vs Loki (Stockfish) and local Player vs Player.
 - **AI opponent "Loki":** five difficulty levels, live evaluation and best-line display, hints, and an autoplay mode where Loki plays both sides.
-- **Opening recognition:** names the opening during the first 16 plies from a 113-entry ECO-style library.
+- **Opening recognition:** names the opening from a 113-entry ECO-style library, for as long as the game follows one of its lines.
+- **Full rules:** castling, en passant, promotion with under-promotion, and draws by stalemate, threefold repetition, the 50-move rule and insufficient material.
 - **Chess clock:** six time controls, including Fischer increments.
 - **Twists ("Extras" menu):** *Drunk Loki* (one weak, near-random move), *Switcharoo* (swap any two pieces) and *Revolver* (shoot a piece off the board).
+- **Move log export:** the 📋 and 💾 buttons in the Move Log panel copy the game to the clipboard or download it as a `.txt` file. The text is in PGN format (headers, moves, result; Extras as `{comments}`), so chess programs can import it.
 - **Presentation:** six board themes, six textures, particle background, synthesized sound effects, eight music tracks, undo, and drag-and-drop or tap-to-move on desktop and mobile.
 
 ## Tech stack and dependencies
 
-There is no framework, package manager or build step: plain HTML, CSS and ES6+ JavaScript run directly in the browser. Three things are loaded at runtime:
+There is no framework and no build step: plain HTML, CSS and ES6+ JavaScript run directly in the browser. Everything is served from this repository, so the game makes no requests to third-party servers.
 
-| Dependency | Loaded from | Used for | Notes |
+| Dependency | Location | Used for | Notes |
 | --- | --- | --- | --- |
-| [Stockfish.js 10.0.2](https://github.com/official-stockfish/Stockfish) | cdnjs (`stockfish.js/10.0.2`) | AI moves, evaluation, hints | Fetched as a blob and started as a Web Worker; spoken to over UCI |
-| Piece images | Wikimedia Commons SVGs | Board pieces | URLs in `PIECE_IMAGES`; no local copy |
-| Music | `chess_music/*.mp3` (8 files, ~38 MB) | Background music | Served from this repo |
+| [Stockfish.js 19](https://github.com/nmrugg/stockfish.js) (lite, single-threaded WASM) | `engine/stockfish-19-lite-single.{js,wasm}` (~1.9 MB) | AI moves, evaluation, hints | Started as a Web Worker and spoken to over UCI. Needs no cross-origin isolation headers, so it runs on GitHub Pages. Needs iOS 16+ or a comparable modern browser |
+| Piece images (Cburnett) | `chess_images/pieces/*.svg` | Board pieces | URLs in `PIECE_IMAGES` |
+| Music | `chess_music/*.mp3` (8 files, ~38 MB) | Background music | |
+| Node.js 18+ | development only | `npm test` | No npm packages are installed |
 
 Browser APIs used: Web Workers, Web Audio (`AudioContext` oscillators for all sound effects), `<audio>`, Canvas 2D (particles and confetti), `localStorage` (settings), and pointer/touch events for drag-and-drop.
 
-If the Stockfish download fails, the game still runs: `triggerAIMove()` falls back to `makeFallbackAIMove()`, which plays a random legal move.
+If the engine fails to start, the worker's `onerror` clears `stockfish` and the game still runs: `triggerAIMove()` falls back to `makeFallbackAIMove()`, which plays a random legal move.
+
+To upgrade the engine, take the `stockfish-NN-lite-single.js` and `.wasm` files from the [`stockfish` npm package](https://www.npmjs.com/package/stockfish) (`npm pack stockfish`, files in `bin/`), put them in `engine/` and update the path in `initStockfish()`.
 
 ## Repository structure
 
-Almost all logic lives in `index.html` (about 2,500 lines): CSS at the top, then the markup, then one inline `<script>` holding the game logic.
+The UI lives in `index.html` (about 2,500 lines): CSS at the top, then the markup, then one inline `<script>` holding the game logic. The chess rules live in `chess-rules.js`, which has no DOM access and is shared with the tests.
 
 ```
 lokichess/
-├── index.html                    # the whole app: styles, markup, game logic
-├── openings.js                   # CHESS_OPENINGS: move string -> opening name/description
+├── index.html                    # UI: styles, markup, game flow, Stockfish, effects
+├── chess-rules.js                # rules engine: move generation, SAN, FEN, draws, perft
+├── openings.js                   # CHESS_OPENINGS: SAN move string -> opening name/description
+├── engine/                       # Stockfish.js 19 lite single-threaded build + its license
 ├── chess_images/
 │   ├── favicon.png
-│   └── logo1.png
+│   ├── logo1.png
+│   └── pieces/                   # wK.svg … bP.svg
 ├── chess_music/
 │   └── music1.mp3 … music8.mp3
-├── .github/workflows/static.yml  # GitHub Pages deploy
+├── test/rules.test.js            # perft, castling, SAN, FEN, draws, opening library
+├── package.json                  # only for `npm test`; no dependencies
+├── robots.txt, sitemap.xml       # SEO
+├── .github/workflows/static.yml  # tests, then GitHub Pages deploy
 ├── README.md
-└── LICENSE                       # GPL-3.0
+└── LICENSE                       # GPL-3.0 + Section 7 additional terms
 ```
 
-`openings.js` is loaded with a plain `<script>` tag before the main script, so `CHESS_OPENINGS` is a global. The main script ends by calling `initStockfish()`, `initParticles()`, `loadSettings()` and `resetGame()`, in that order.
+`openings.js` and `chess-rules.js` are loaded with plain `<script>` tags before the main script. `CHESS_OPENINGS` and the rules functions (`getLegalMoves`, `applyMove`, `moveToSAN`, `toFEN` …) become globals; in Node.js `chess-rules.js` exports the same functions through `module.exports`. The main script ends by calling `initStockfish()`, `initParticles()`, `loadSettings()` and `resetGame()`, in that order.
 
 All game state is held in top-level `let` variables rather than in a class or store. The most important ones:
 
@@ -68,9 +79,13 @@ All game state is held in top-level `let` variables rather than in a class or st
 | --- | --- | --- |
 | `boardState` | 8×8 array of strings | `'wK'`, `'bP'`, `''`… Row 0 = rank 8, column 0 = file a |
 | `turn` | `'w'` \| `'b'` | Side to move |
-| `castlingRights` | `{wK, wQ, bK, bQ}` booleans | Cleared when the king or a rook leaves its start square |
+| `castlingRights` | `{wK, wQ, bK, bQ}` booleans | Cleared when the king or a rook leaves its start square, or a rook is captured there |
 | `enPassantTarget` | `[r, c]` or `null` | Square skipped by the last double pawn push |
-| `moveHistory` | string array | Simplified SAN, used for the move log and opening matching |
+| `moveHistory` | string array | SAN of every move, used for the move log and opening matching |
+| `halfmoveClock` | number | Plies since the last capture or pawn move (50-move rule, FEN) |
+| `positionHistory` | string array | `positionKey()` after every move (threefold repetition) |
+| `gameResult`, `gameTermination` | `'1-0'` \| `'0-1'` \| `'1/2-1/2'` \| `'*'`, string | Set by `setGameResult()` when a game ends; used in the exported move log |
+| `extrasLog` | `[{ply, text}]` | Switcharoo and Revolver events, exported as PGN comments |
 | `gameStateHistory` | array of snapshots | Written by `saveGameState()` before every change; drives undo |
 | `isDrunkAI`, `isSwitcharooActive`, `isRevolverActive` | booleans | Extras modes |
 | `whiteTime`, `blackTime`, `clockIncrement` | seconds | Clock state |
@@ -82,7 +97,7 @@ Human moves and Stockfish moves are both validated by `getLegalMoves()` and appl
 ```mermaid
 flowchart LR
     P["Player move<br/>(drag or tap)"] --> L["getLegalMoves<br/>validates the move"]
-    L --> E["executeMove<br/>single state change"]
+    L --> E["executeMove<br/>moveToSAN + applyMove"]
     E --> U["Board + UI update<br/>log, clock, openings"]
     E -- "AI's turn or autoplay" --> T["triggerAIMove<br/>FEN + UCI go"]
     T --> S["Stockfish worker<br/>returns bestmove"]
@@ -101,45 +116,58 @@ python3 -m http.server 8000      # or: npx serve .
 # open http://localhost:8000
 ```
 
-Use a server rather than opening `index.html` as a `file://` URL: music loading and the Stockfish blob worker are more reliable over HTTP. An internet connection is still needed for Stockfish (cdnjs) and the piece images (Wikimedia).
+Use a server rather than opening `index.html` as a `file://` URL: browsers do not start Web Workers or load WASM from `file://`. No internet connection is needed.
+
+Run the tests with `npm test` (Node.js 18+, nothing to install).
 
 Debugging tips:
 
-- Every function and state variable is global, so you can inspect and drive the game from the DevTools console (`boardState`, `boardToFEN()`, `triggerAIMove()`).
+- Every function and state variable is global, so you can inspect and drive the game from the DevTools console (`boardState`, `boardToFEN()`, `triggerAIMove()`). `parseFEN(fen)` returns a position you can assign to `boardState`, `turn`, `castlingRights` and `enPassantTarget` to set one up.
 - Saved settings live under the `localStorage` key `lokichess_settings`; delete it to return to defaults.
 - Browsers block audio until the first click or tap, which is why `startMusicFirstTime()` is bound to the first `click`/`touchstart`.
-- Test mobile behaviour with DevTools device emulation and on a real iOS device; v0.8.12 changed iOS touch handling.
+- Test mobile behaviour with DevTools device emulation and on a real iOS device; v0.8.12 changed iOS touch handling. The page deliberately has no `viewport` meta tag: the layout relies on mobile browsers scaling the desktop page.
 
 ## Key modules
 
-The script is organised by feature. Approximate line numbers refer to `index.html` at v0.8.12.
+The script is organised by feature. Approximate line numbers refer to `index.html` at v0.9.0.
 
 | Area | Main functions | Lines |
 | --- | --- | --- |
-| Settings | `saveSettings`, `loadSettings`, `onDifficultyChange` | 890–964 |
-| Clock | `initClocks`, `startClockTimer`, `updateClockUI`, `handleTimeout` | 966–1062 |
-| Effects and audio | `initParticles`, `playSound`, `changeMusicTrack`, `playRandomTrack` | 1064–1260 |
-| Openings | `checkAndAnnounceOpening`, `showSpeechBubble` | 1261–1308 |
-| Extras | `offerDrink`, `activateSwitcharoo`, `executeSwitcharoo`, `activateRevolver` | 1372–1430 |
-| Engine (Stockfish) | `initStockfish`, `triggerAIMove`, `animateAIMove`, `makeFallbackAIMove`, `boardToFEN` | 1490–1573, 2294–2392 |
-| Game lifecycle | `resetGame`, `saveGameState`, `undoMove`, `requestHint` | 1575–1730 |
-| Rendering and input | `drawBoard`, `startDrag`, `endDrag`, `handleSquareClick`, `animateMove` | 1821–2143 |
-| Move execution | `executeMove`, `selectPromotion`, `triggerGameOver` | 2144–2292 |
-| Move generation | `getPseudoMoves`, `getLegalMoves`, `isSquareAttacked`, `isKingInCheck`, `playerHasLegalMoves` | 2394–2496 |
+| Settings | `saveSettings`, `loadSettings`, `onDifficultyChange` | 1000–1075 |
+| Clock | `initClocks`, `startClockTimer`, `updateClockUI`, `handleTimeout` | 1076–1174 |
+| Effects and audio | `initParticles`, `playSound`, `changeMusicTrack`, `playRandomTrack` | 1175–1371 |
+| Openings | `checkAndAnnounceOpening`, `showSpeechBubble` | 1372–1425 |
+| Extras | `offerDrink`, `activateSwitcharoo`, `executeSwitcharoo`, `activateRevolver` | 1488–1547 |
+| Engine (Stockfish) | `initStockfish`, `triggerAIMove`, `animateAIMove`, `makeFallbackAIMove`, `boardToFEN` | 1607–1695, 2519–2606 |
+| Game lifecycle | `resetGame`, `saveGameState`, `undoMove`, `requestHint` | 1696–1867 |
+| Move log export | `buildPGN`, `copyMoveLog`, `downloadMoveLog`, `setGameResult` | 1951–2036 |
+| Rendering and input | `drawBoard`, `startDrag`, `endDrag`, `handleSquareClick`, `animateMove` | 2043–2367 |
+| Move execution | `executeMove`, `selectPromotion`, `getDrawReason`, `triggerGameOver` | 2368–2488 |
 
-### Move generation
+### Rules engine (`chess-rules.js`)
 
-`getPseudoMoves()` produces moves as `{r, c, type}`, where `type` is `normal`, `enPassant`, `castleK` or `castleQ`. `getLegalMoves()` filters them by playing each on a copy of the board and rejecting any that leave the king in check, then adds castling. The rules engine is only used for the human side and for validating Stockfish's moves; Stockfish does its own search.
+| Function | Purpose |
+| --- | --- |
+| `getPseudoMoves(r, c, state, ep)` | Moves as `{r, c, type}` ignoring checks; `type` is `normal`, `enPassant`, `castleK` or `castleQ` |
+| `isSquareAttacked(r, c, color, state)` | Looks outward from the square for pawns, knights, kings and sliders, so it is correct for empty squares too |
+| `getLegalMoves(r, c, state, rights, ep)` | Filters pseudo moves by playing each on a copy, then adds castling (king on e-file, rook on its corner, path empty, king not in check, f/g or d/c not attacked) |
+| `applyMove(state, from, move, promo, rights)` | Returns the new board, castling rights and en passant square without mutating its input |
+| `moveToSAN(...)` / `sanToMove(...)` | Standard Algebraic Notation with file for pawn captures, disambiguation (`Nbd2`, `R1a3`), `=Q`, `+` and `#` |
+| `toFEN(...)` / `parseFEN(fen)` | FEN with real halfmove and fullmove counters; castling rights are only written if king and rook are on their squares |
+| `positionKey(...)`, `isInsufficientMaterial(state)` | Draw detection |
+| `perft(state, turn, rights, ep, depth)` | Leaf count for testing |
+
+The rules engine checks the human side and validates Stockfish's moves; Stockfish does its own search.
 
 ### Executing a move
 
 `executeMove(from, move, promoPiece)` is the single place where a move is applied, for both humans and the AI. In order, it:
 
 1. Saves a snapshot for undo (`saveGameState()`).
-2. Updates the board, en passant square and castling rights, and promotes pawns.
+2. Computes the SAN with `moveToSAN()` and the new position with `applyMove()`, and updates the halfmove clock.
 3. Appends the notation to `moveHistory`, refreshes the material score and adds the clock increment.
 4. Calls `checkAndAnnounceOpening()`.
-5. Switches `turn`, then detects checkmate or stalemate via `playerHasLegalMoves()`.
+5. Switches `turn`, records the position for repetition, then detects checkmate or stalemate via `playerHasLegalMoves()` and other draws via `getDrawReason()`.
 6. Schedules the AI reply (250 ms) or the next autoplay move (600 ms).
 
 ### Stockfish integration
@@ -164,59 +192,63 @@ The script is organised by feature. Approximate line numbers refer to `index.htm
 "e4 e5 Nf3 Nc6 Bb5": "📖 Ruy Lopez (Spanish Opening)\nOne of the oldest and most deeply analyzed openings in chess history!",
 ```
 
-After each move during the first 16 plies, `checkAndAnnounceOpening()` picks the longest key that prefixes `moveHistory.join(' ')`. To add an opening, add a line in that format; keys must match the notation `executeMove()` produces (see [Known issues](#known-issues)).
+After each move, as long as the game is no longer than the longest key, `checkAndAnnounceOpening()` picks the longest key that matches the start of `moveHistory.join(' ')` on whole moves. To add an opening, add a line in that format using correct SAN, including `+` and `#`; `npm test` replays every key and fails on illegal moves or wrong notation.
 
 ## Testing, release and deployment
 
-Every push to `main` deploys the whole repository to GitHub Pages; there is no build step and no automated test suite.
+Every push to `main` runs the tests and, if they pass, deploys the whole repository to GitHub Pages; there is no build step.
 
-**Deployment.** `.github/workflows/static.yml` runs on push to `main` or by manual dispatch. It checks out the repo, uploads `.` as the Pages artifact and deploys it with `actions/deploy-pages`. Deployments are serialised (`concurrency: pages`, no cancellation).
+**Automated tests.** `npm test` runs `test/rules.test.js` with Node's built-in test runner:
+
+- perft counts for seven reference positions (start position, Kiwipete and positions 3–6 from the [Chess Programming Wiki](https://www.chessprogramming.org/Perft_Results)), which cover castling, en passant, promotion and pins;
+- regression tests for castling through attacked squares and lost castling rights;
+- SAN, FEN and draw-rule cases;
+- a replay of every line in `openings.js`.
+
+**Deployment.** `.github/workflows/static.yml` runs on push to `main`, on pull requests (tests only) or by manual dispatch. The `test` job runs `npm test`; the `deploy` job, which needs it, uploads `.` as the Pages artifact and deploys it with `actions/deploy-pages`. Deployments are serialised (`concurrency: pages`, no cancellation).
 
 **Branching.** Work is done on `dev` and merged to `main` through pull requests. Merging to `main` is the release.
 
-**Versioning.** The version string is hard-coded in the header (`<span class="version">v0.8.12</span>`). Bump it by hand in the same commit as the change and put the version in the commit message (e.g. "Improved mobile controls, v0.8.12").
+**Versioning.** The version string is hard-coded in the header (`<span class="version">v0.9.0</span>`), and repeated in `package.json` and in the JSON-LD `softwareVersion`. Bump them by hand in the same commit as the change and put the version in the commit message (e.g. "Improved mobile controls, v0.8.12").
 
 **Manual test checklist before merging to `main`:**
 
 - [ ] Play a game against Loki on each difficulty; the AI replies and the evaluation panel updates
 - [ ] Castling on both sides, en passant, promotion (including under-promotion via the modal)
-- [ ] Checkmate, stalemate and clock timeout end the game correctly
+- [ ] `npm test` passes
+- [ ] Checkmate, stalemate, threefold repetition, insufficient material and clock timeout end the game correctly
 - [ ] Undo in AI mode (reverts two plies) and in PvP mode, including after game over
 - [ ] Hint, autoplay start/stop, Drunk Loki, Switcharoo, Revolver
 - [ ] An opening is announced (e.g. 1.e4 e5 2.Nf3 Nc6 3.Bb5 → Ruy Lopez)
+- [ ] Move Log 📋 copies the game and 💾 downloads a `.txt` file, on desktop and mobile
 - [ ] Settings persist after reload; music and sounds respect their toggles
 - [ ] Drag and tap moves on desktop, Android and iOS
 
-The rules engine (`getPseudoMoves`, `getLegalMoves`, `boardToFEN`) is self-contained enough to unit test: perft counts from known positions compared against published values would catch most move-generation bugs.
-
 ## Contributing
 
-Fork the repo, branch from `dev`, keep the single-file structure, bump the version in the header, and open a pull request to `dev`.
+Fork the repo, branch from `dev`, run `npm test`, bump the version, and open a pull request to `dev`. Keep chess rules in `chess-rules.js` (pure functions, no DOM) and UI code in `index.html`.
 
-LokiChess is GPL-3.0. If you distribute a modified version, state clearly that it has been modified and do not imply that it is created or endorsed by the original author (see [README.md](README.md)).
+LokiChess is GPL-3.0-or-later with additional terms under Section 7 (see the top of [LICENSE](LICENSE)). Forks and modified versions must keep a visible credit to the original project and its author ("Based on LokiChess by JP Hakoluoto – https://github.com/jiidu/lokichess") in the README, the source file headers and the in-game Credits view; they must be marked as modified, with the date; and they must not imply that they are the original or endorsed by the author.
 
 Code conventions:
 
 - Pieces are two-letter codes: colour + type (`'wQ'`, `'bN'`).
 - Coordinates are `[row, col]` with row 0 = rank 8; use `toAlgebraic(r, c)` for display.
 - Call `saveGameState()` before any board change so undo keeps working.
+- New state that undo must restore goes into both `saveGameState()` and `undoMove()`.
 - New settings must be added to both `saveSettings()` and `loadSettings()`.
 
 ## Known issues
 
 | Issue | Where | Effect | Suggested fix |
 | --- | --- | --- | --- |
-| Pawn captures are logged without the file (`xd5` instead of `exd5`); no disambiguation (`Nbd2`) or `+` | `executeMove` notation | 31 of 113 opening keys contain a pawn capture and can never match | Generate proper SAN |
-| Queenside castling checks c1/c8 twice and never d1/d8 for attacks | `getLegalMoves`, castling block | King may castle through an attacked square | Check column 3 instead of the second column 2 |
-| Castling rights are not cleared when a rook is captured on its start square | `executeMove` | Castling can conjure a rook that no longer exists | Also clear rights when the target square is a rook corner |
-| No 50-move rule, threefold repetition or insufficient-material draws; FEN always ends `0 1` | `executeMove`, `boardToFEN` | Games can run forever; Stockfish gets wrong move counters | Track the halfmove clock, fullmove number and position history |
-| "Senior Loki (d8)" label, but the code uses depth 12 | difficulty `<select>` vs `triggerAIMove` | Misleading label | Align label and code |
-| Music selector lists tracks 1–5 only | `#music-track` options | Tracks 6–8 only play in shuffle | Add the missing options |
-| Engine and piece images come from third-party CDNs | `initStockfish`, `PIECE_IMAGES` | Game degrades offline or if a CDN changes | Vendor the files into the repo |
+| Switcharoo and Revolver can create positions that are illegal in chess (pawns on the back rank, the side not to move in check) | `executeSwitcharoo`, `handleSquareClick` | Stockfish's behaviour in such positions is undefined; it may play odd moves or stop answering | Reject swaps that create illegal positions, or restart the engine with `ucinewgame` afterwards |
+| Draws by repetition and the 50-move rule are applied automatically, not claimed | `getDrawReason` | Differs from over-the-board rules, where a player must claim them | Offer a "Claim draw" button instead |
+| Music is ~38 MB of MP3 in Git history | `chess_music/` | Clones are large; every replaced track grows the history | Re-encode at a lower bitrate, or move to Git LFS (needs `lfs: true` in the deploy checkout) |
+| The default engine is the lite network | `engine/` | Weaker than full Stockfish 19, still far beyond human strength | The full single-threaded build is ~99 MB, too large for a quick page load |
 
 ## Ideas for further development
 
-- Extract the script into ES modules (rules, engine, UI) to make testing and review easier.
-- Add a unit test harness with perft tests for the rules engine.
-- PGN/FEN import and export.
-- Upgrade to a current Stockfish WASM build.
+- Split the rest of the script (engine, clock, UI) into modules like `chess-rules.js` to make testing and review easier.
+- Browser end-to-end tests (for example with Playwright) for drag, tap, promotion and the Extras.
+- PGN/FEN import.

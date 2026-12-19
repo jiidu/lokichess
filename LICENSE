@@ -1,3 +1,60 @@
+LokiChess
+Copyright (C) 2026 JP Hakoluoto
+https://github.com/jiidu/lokichess - https://lokichess.com
+
+LokiChess is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version, together with the additional terms below.
+
+=============================================================================
+ADDITIONAL TERMS UNDER SECTION 7 OF THE GNU GPL VERSION 3
+=============================================================================
+
+The following additional terms apply to LokiChess and to every work based on
+it, including forks, copies and modified versions. They are permitted under
+Section 7 of the GNU General Public License version 3 and form part of the
+license of this work.
+
+1. Attribution of the original project and its author (Section 7(b)).
+
+   Anyone who forks, copies, conveys or distributes LokiChess, in original or
+   modified form, must keep a clear and visible reference to the original
+   project and its author:
+
+       Based on LokiChess by JP Hakoluoto
+       https://github.com/jiidu/lokichess
+
+   This attribution must be preserved:
+   a) in the README or equivalent main documentation of the fork or copy;
+   b) in the copyright notices of the source files that contain it; and
+   c) in the Appropriate Legal Notices of the user interface (for example the
+      Credits or About view), if the work has an interactive user interface.
+
+   The attribution must not be removed, hidden or made misleading.
+
+2. Marking of modified versions (Section 7(c)).
+
+   Modified versions must be clearly marked as different from the original,
+   for example "Modified fork of LokiChess by JP Hakoluoto", and must state
+   that changes were made and the date of those changes.
+
+3. Use of the author's name (Section 7(d)).
+
+   The name of the author, JP Hakoluoto, and the name "LokiChess" may not be
+   used to suggest that a modified version is the original, or that it is
+   created, approved or endorsed by the author, without prior written
+   permission.
+
+These additional terms apply only to the parts of the work whose copyright is
+held by JP Hakoluoto. Third-party components included in this repository,
+such as the Stockfish engine in the engine/ directory, remain under their own
+licenses (see README.md).
+
+The unmodified text of the GNU General Public License version 3 follows.
+
+=============================================================================
+
                     GNU GENERAL PUBLIC LICENSE
                        Version 3, 29 June 2007
 

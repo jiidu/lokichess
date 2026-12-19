@@ -1,12 +1,21 @@
 # LokiChess
-LokiChess - an open source chess game with a few twists.
-https://lokichess.com
+LokiChess - an open source chess game with a few twists, created by **JP Hakoluoto**.
+
+**Play now: https://lokichess.com**
+
 ## Features
 
-- Play chess in your browser
-- Analyze positions with Stockfish
-- Simple single-file web application
-- Open-source code
+- Play chess in your browser against Loki, a Stockfish 19 AI with five difficulty levels, or against a friend
+- Live evaluation, best-line display, hints and autoplay
+- Recognises more than 100 openings, gambits and traps
+- Chess clock with Fischer increments
+- Copy the move log to the clipboard or download it as a text file (PGN format)
+- Full chess rules: castling, en passant, promotion, and draws by stalemate, threefold repetition, the 50-move rule and insufficient material
+- Twists: Drunk Loki, Switcharoo and Revolver
+- No installation, no build step and no external services: everything is served from this repository
+- Open-source code under the GPL v3
+
+For developers, see [DEVELOPER.md](DEVELOPER.md).
 
 ## License
 
@@ -22,30 +31,49 @@ General Public License for more details.
 
 Copyright (c) 2026 JP Hakoluoto
 
+The license includes **additional terms under Section 7 of the GPL v3**
+(see the top of [LICENSE](LICENSE)). In short, if you fork, copy or
+modify LokiChess you must:
+
+1. **Credit the original project and its author** in your README, in the
+   source file copyright notices and in the Credits/About view of the
+   game, for example: *Based on LokiChess by JP Hakoluoto –
+   https://github.com/jiidu/lokichess*.
+2. **Mark modified versions** clearly as changed, with the date of the
+   changes.
+3. **Not imply endorsement**: do not present a modified version as the
+   original or as created or endorsed by JP Hakoluoto.
+
 ## Third-Party Software
 
-LokiChess uses the Stockfish chess engine.
+LokiChess uses the Stockfish chess engine through
+[Stockfish.js](https://github.com/nmrugg/stockfish.js) 19 (lite,
+single-threaded WASM build), included in the `engine/` directory.
 
 Stockfish is free software distributed under the terms of the GNU
 General Public License, version 3 or later.
-
 Copyright © the Stockfish developers.
+Stockfish.js is Copyright © Chess.com, LLC and Nathan Rugg, GPL v3.
+The engine's license text is in [engine/Copying.txt](engine/Copying.txt).
 
-Stockfish source code and license information are available here:
+Source code:
 
-https://github.com/official-stockfish/Stockfish
+- https://github.com/official-stockfish/Stockfish
+- https://github.com/nmrugg/stockfish.js
 
 The Stockfish source code and its license remain subject to the
-GNU General Public License version 3 or later.
+GNU General Public License version 3 or later. The additional terms
+above do not apply to Stockfish.
+
+The chess piece images in `chess_images/pieces/` are by
+[Colin M.L. Burnett (Cburnett)](https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces),
+from Wikimedia Commons, used under the GNU GPL (they are also available
+under the BSD license, GFDL and CC BY-SA 3.0).
 
 ## Contributions and Modified Versions
 
 You are welcome to fork, modify, and distribute LokiChess in accordance
-with the GNU GPLv3 license.
-
-If you distribute a modified version, please clearly indicate that
-changes have been made and do not imply that the modified version was
-created or officially endorsed by JP Hakoluoto.
+with the GNU GPLv3 license and the additional terms in [LICENSE](LICENSE).
 
 ## Contact
 

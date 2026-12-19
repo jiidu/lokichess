@@ -1,10 +1,75 @@
 <!DOCTYPE html>
+<!--
+    LokiChess - an open source chess game with a few twists
+    Copyright (c) 2026 JP Hakoluoto - https://github.com/jiidu/lokichess
+    Licensed under the GNU GPL v3 or later with additional terms (see LICENSE):
+    forks and modified versions must credit LokiChess and JP Hakoluoto.
+-->
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>LokiChess</title>
-    <!-- Favicon linkitys -->
+    <title>LokiChess – Free Online Chess vs Stockfish by JP Hakoluoto</title>
+    <meta name="description" content="Play free chess in your browser against Loki, a Stockfish 19 AI with five difficulty levels, or a friend. Live analysis, hints, opening explorer, chess clock and fun twists. Open source, by JP Hakoluoto.">
+    <meta name="author" content="JP Hakoluoto">
+    <meta name="creator" content="JP Hakoluoto">
+    <meta name="publisher" content="JP Hakoluoto">
+    <meta name="copyright" content="© 2026 JP Hakoluoto">
+    <meta name="application-name" content="LokiChess">
+    <meta name="keywords" content="LokiChess, chess, online chess, free chess game, play chess vs computer, Stockfish, chess AI, browser chess, chess openings, chess clock, open source chess, JP Hakoluoto">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <meta name="theme-color" content="#262421">
+    <link rel="canonical" href="https://lokichess.com/">
+    <link rel="author" href="https://github.com/jiidu">
+    <link rel="license" href="https://github.com/jiidu/lokichess/blob/main/LICENSE">
+
+    <!-- Open Graph / social sharing -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="LokiChess">
+    <meta property="og:title" content="LokiChess – Free Online Chess vs Stockfish">
+    <meta property="og:description" content="Play chess in your browser against Loki, a Stockfish-powered AI with five difficulty levels. Open source chess game by JP Hakoluoto.">
+    <meta property="og:url" content="https://lokichess.com/">
+    <meta property="og:image" content="https://lokichess.com/chess_images/logo1.png">
+    <meta property="og:image:alt" content="LokiChess logo">
+    <meta property="og:locale" content="en_US">
+    <meta property="article:author" content="JP Hakoluoto">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="LokiChess – Free Online Chess vs Stockfish">
+    <meta name="twitter:description" content="Play chess in your browser against Loki, a Stockfish-powered AI. Open source, by JP Hakoluoto.">
+    <meta name="twitter:image" content="https://lokichess.com/chess_images/logo1.png">
+
     <link rel="icon" type="image/png" href="chess_images/favicon.png">
+    <link rel="apple-touch-icon" href="chess_images/logo1.png">
+
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": ["VideoGame", "WebApplication"],
+        "name": "LokiChess",
+        "alternateName": "Loki Chess",
+        "url": "https://lokichess.com/",
+        "image": "https://lokichess.com/chess_images/logo1.png",
+        "description": "Free, open source browser chess game. Play against Loki, a Stockfish 19 AI with five difficulty levels, or against a friend, with live analysis, hints, opening recognition, a chess clock and playful twists.",
+        "applicationCategory": "GameApplication",
+        "genre": ["Chess", "Board game", "Strategy"],
+        "gamePlatform": "Web browser",
+        "operatingSystem": "Any",
+        "playMode": ["SinglePlayer", "MultiPlayer"],
+        "inLanguage": "en",
+        "isAccessibleForFree": true,
+        "softwareVersion": "0.9.0",
+        "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+        "codeRepository": "https://github.com/jiidu/lokichess",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+        "author": {
+            "@type": "Person",
+            "name": "JP Hakoluoto",
+            "url": "https://github.com/jiidu"
+        },
+        "creator": { "@type": "Person", "name": "JP Hakoluoto" },
+        "copyrightHolder": { "@type": "Person", "name": "JP Hakoluoto" },
+        "copyrightYear": 2026
+    }
+    </script>
     <style>
         :root {
             --sq-white: #f0d9b5;
@@ -19,6 +84,11 @@
             --coord-color: rgba(0, 0, 0, 0.45);
             --coord-white-sq: rgba(181, 136, 99, 0.7);
             --coord-black-sq: rgba(240, 217, 181, 0.7);
+        }
+
+        .visually-hidden {
+            position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+            overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
         }
 
         /* Themes */
@@ -215,6 +285,14 @@
             font-weight: bold; color: #f0d9b5; margin-bottom: 6px;
             font-size: 0.9rem; border-bottom: 1px solid #45423e; padding-bottom: 4px;
         }
+        .panel-title-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+        .log-actions { display: flex; gap: 4px; }
+        .log-action-btn {
+            background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); color: inherit;
+            border-radius: 4px; padding: 1px 6px; font-size: 0.8rem; cursor: pointer; line-height: 1.4;
+            width: auto; /* overrides the global "select, button" width */
+        }
+        .log-action-btn:hover { background: rgba(255,255,255,0.18); }
         body.theme-cyber .panel-title { color: #ff007f; border-color: #ff007f; }
         body.theme-glass .panel-title { color: #00f2fe; border-color: rgba(0,242,254,0.3); }
         .panel-scroll-content {
@@ -604,11 +682,21 @@
 <canvas id="bg-particles-canvas"></canvas>
 <audio id="bg-music" src="" onended="handleMusicEnded()"></audio>
 
-<div class="header">
+<header class="header">
     <h1>LokiChess</h1>
-    <img src="chess_images/logo1.png" alt="LokiChess Logo" class="header-logo" onerror="this.style.display='none'">
-    <span class="version">v0.8.12</span>
-</div>
+    <img src="chess_images/logo1.png" alt="LokiChess logo – chess game by JP Hakoluoto" class="header-logo" onerror="this.style.display='none'">
+    <span class="version">v0.9.0</span>
+</header>
+
+<section class="visually-hidden" aria-label="About LokiChess">
+    <h2>Free online chess against Stockfish</h2>
+    <p>LokiChess is a free, open source chess game that runs in your browser. Play against Loki, an AI opponent
+    powered by the Stockfish 19 chess engine with five difficulty levels from beginner to grandmaster, or play
+    a friend on the same device. Features include live position evaluation, move hints, an autoplay mode,
+    recognition of more than one hundred chess openings, Fischer chess clocks, board themes and music, plus
+    playful twists such as Drunk Loki, Switcharoo and Revolver.</p>
+    <p>LokiChess is created by JP Hakoluoto and released under the GNU General Public License v3.</p>
+</section>
 
 <div id="info-box">
     <div id="info">Turn: White</div>
@@ -623,7 +711,13 @@
                 <div class="panel-scroll-content" id="ai-log-content">Idle.</div>
             </div>
             <div class="panel-box" id="move-panel">
-                <div class="panel-title">📜 Move Log</div>
+                <div class="panel-title panel-title-row">
+                    <span>📜 Move Log</span>
+                    <span class="log-actions">
+                        <button class="log-action-btn" onclick="copyMoveLog()" title="Copy move log to clipboard" aria-label="Copy moves to clipboard">📋</button>
+                        <button class="log-action-btn" onclick="downloadMoveLog()" title="Download move log as a .txt file" aria-label="Download move log as a text file">💾</button>
+                    </span>
+                </div>
                 <div class="panel-scroll-content" id="move-log-content">Game started.</div>
             </div>
         </div>
@@ -680,10 +774,16 @@
                                 <span class="credits-label">Music:</span> <span class="credits-val">JP Hakoluoto</span><span class="purple-print">(+Suno)</span>
                             </div>
                             <div class="credits-row">
-                                <span class="credits-label">GitHub:</span> <a href="https://github.com/jiidu/lokichess" target="_blank" class="credits-link">jiidu/lokichess</a>
+                                <span class="credits-label">GitHub:</span> <a href="https://github.com/jiidu/lokichess" target="_blank" rel="noopener" class="credits-link">jiidu/lokichess</a>
                             </div>
                             <div class="credits-row">
-                                <span class="credits-label">AI Engine:</span> <a href="https://stockfishchess.org" target="_blank" class="credits-link">Stockfish</a>
+                                <span class="credits-label">AI Engine:</span> <a href="https://stockfishchess.org" target="_blank" rel="noopener" class="credits-link">Stockfish 19</a>
+                            </div>
+                            <div class="credits-row">
+                                <span class="credits-label">Pieces:</span> <a href="https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces" target="_blank" rel="noopener" class="credits-link">Cburnett (Wikimedia)</a>
+                            </div>
+                            <div class="credits-row">
+                                <span class="credits-label">License:</span> <a href="https://github.com/jiidu/lokichess/blob/main/LICENSE" target="_blank" rel="noopener" class="credits-link">GPL-3.0</a>
                             </div>
                         </div>
                         <div class="confirm-btns" style="margin-top: 16px;">
@@ -755,7 +855,7 @@
                     <option value="toddler">Toddler Loki (Skill 0)</option>
                     <option value="puppy">Puppy Loki (d1)</option>
                     <option value="loki">Loki (d3)</option>
-                    <option value="senior" selected>Senior Loki (d8)</option>
+                    <option value="senior" selected>Senior Loki (d12)</option>
                     <option value="gm">GM Loki (d18)</option>
                 </select>
             </div>
@@ -789,6 +889,9 @@
                     <option value="chess_music/music3.mp3">Track 3</option>
                     <option value="chess_music/music4.mp3">Track 4</option>
                     <option value="chess_music/music5.mp3">Track 5</option>
+                    <option value="chess_music/music6.mp3">Track 6</option>
+                    <option value="chess_music/music7.mp3">Track 7</option>
+                    <option value="chess_music/music8.mp3">Track 8</option>
                     <option value="shuffle" selected>🔀 Shuffle All</option>
                 </select>
             </div>
@@ -820,23 +923,24 @@
     </div>
 </div>
 
-<!-- Avaustietokannan ulkoinen kooditiedosto -->
+<!-- Opening library and rules engine (chess-rules.js defines the move generation globals) -->
 <script src="openings.js"></script>
+<script src="chess-rules.js"></script>
 
 <script>
 const PIECE_IMAGES = {
-    'wK': 'https://upload.wikimedia.org/wikipedia/commons/4/42/Chess_klt45.svg',
-    'wQ': 'https://upload.wikimedia.org/wikipedia/commons/1/15/Chess_qlt45.svg',
-    'wR': 'https://upload.wikimedia.org/wikipedia/commons/7/72/Chess_rlt45.svg',
-    'wB': 'https://upload.wikimedia.org/wikipedia/commons/b/b1/Chess_blt45.svg',
-    'wN': 'https://upload.wikimedia.org/wikipedia/commons/7/70/Chess_nlt45.svg',
-    'wP': 'https://upload.wikimedia.org/wikipedia/commons/4/45/Chess_plt45.svg',
-    'bK': 'https://upload.wikimedia.org/wikipedia/commons/f/f0/Chess_kdt45.svg',
-    'bQ': 'https://upload.wikimedia.org/wikipedia/commons/4/47/Chess_qdt45.svg',
-    'bR': 'https://upload.wikimedia.org/wikipedia/commons/f/ff/Chess_rdt45.svg',
-    'bB': 'https://upload.wikimedia.org/wikipedia/commons/9/98/Chess_bdt45.svg',
-    'bN': 'https://upload.wikimedia.org/wikipedia/commons/e/ef/Chess_ndt45.svg',
-    'bP': 'https://upload.wikimedia.org/wikipedia/commons/c/c7/Chess_pdt45.svg'
+    'wK': 'chess_images/pieces/wK.svg',
+    'wQ': 'chess_images/pieces/wQ.svg',
+    'wR': 'chess_images/pieces/wR.svg',
+    'wB': 'chess_images/pieces/wB.svg',
+    'wN': 'chess_images/pieces/wN.svg',
+    'wP': 'chess_images/pieces/wP.svg',
+    'bK': 'chess_images/pieces/bK.svg',
+    'bQ': 'chess_images/pieces/bQ.svg',
+    'bR': 'chess_images/pieces/bR.svg',
+    'bB': 'chess_images/pieces/bB.svg',
+    'bN': 'chess_images/pieces/bN.svg',
+    'bP': 'chess_images/pieces/bP.svg'
 };
 
 const PIECE_NAMES = { 'P': 'Pawn', 'N': 'Knight', 'B': 'Bishop', 'R': 'Rook', 'Q': 'Queen', 'K': 'King' };
@@ -849,6 +953,12 @@ let draggedPiece = null, dragStartPos = null;
 let musicStarted = false;
 let moveHistory = [];
 let gameStateHistory = [];
+let halfmoveClock = 0;          // Plies since the last capture or pawn move (50-move rule)
+let positionHistory = [];       // Position keys for threefold repetition
+let gameResult = '*';           // PGN result: '1-0', '0-1', '1/2-1/2' or '*' while playing
+let gameTermination = '';       // Human readable reason, e.g. "checkmate"
+let extrasLog = [];
+let gameStartDate = new Date();             // Extras used during the game: [{ ply, text }], exported as PGN comments
 let currentTurnAIAnalysis = { score: "", desc: "", pv: "" };
 let activeThinkingElement = null; // Holds the current thinking div in log
 let isAIThinking = false;
@@ -1041,6 +1151,7 @@ function updateClockUI() {
 }
 
 function handleTimeout(losingColor) {
+    setGameResult(losingColor === 'w' ? '0-1' : '1-0', 'time forfeit');
     clearInterval(clockInterval);
     isClockActive = false;
 
@@ -1269,17 +1380,22 @@ function showSpeechBubble(text) {
     }, 5000);
 }
 
+// Longest line in the opening library, in plies
+const MAX_OPENING_PLIES = typeof CHESS_OPENINGS === 'undefined' ? 0 :
+    Math.max(0, ...Object.keys(CHESS_OPENINGS).map(k => k.split(' ').length));
+
 function checkAndAnnounceOpening() {
     if (typeof CHESS_OPENINGS === 'undefined') return;
 
-    if (moveHistory.length > 16) return;
+    if (moveHistory.length > MAX_OPENING_PLIES) return;
 
     const pgnString = moveHistory.join(' ');
     let detectedOpening = null;
     let maxMatchLen = 0;
 
     for (const [moves, name] of Object.entries(CHESS_OPENINGS)) {
-        if (pgnString.startsWith(moves) && moves.length > maxMatchLen) {
+        const matches = pgnString === moves || pgnString.startsWith(moves + ' ');
+        if (matches && moves.length > maxMatchLen) {
             detectedOpening = name;
             maxMatchLen = moves.length;
         }
@@ -1414,6 +1530,7 @@ function executeSwitcharoo(r1, c1, r2, c2) {
     const temp = boardState[r1][c1];
     boardState[r1][c1] = boardState[r2][c2];
     boardState[r2][c2] = temp;
+    extrasLog.push({ ply: moveHistory.length, text: `Switcharoo: ${toAlgebraic(r1, c1)} and ${toAlgebraic(r2, c2)} swapped` });
     
     const aiContainer = document.getElementById('ai-log-content');
     const p = document.createElement('div');
@@ -1489,87 +1606,91 @@ function generateMoveReason(moveStr, prefix = "Loki") {
 
 function initStockfish() {
     try {
-        const workerUrl = 'https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js';
-        fetch(workerUrl).then(res => res.blob()).then(blob => {
-            stockfish = new Worker(URL.createObjectURL(blob));
-            stockfish.onmessage = function(event) {
-                const line = typeof event === 'object' ? event.data : event;
-                if (line === 'readyok' || line === 'uciok') aiReady = true;
-                
-                if (line.startsWith('info depth')) {
-                    const scoreMatch = line.match(/score cp (-?\d+)/);
-                    const mateMatch = line.match(/score mate (-?\d+)/);
-                    const pvMatch = line.match(/ pv (.*)/);
+        // Stockfish 19 (lite, single-threaded WASM), served from this repository.
+        // Needs no cross-origin isolation headers, so it works on GitHub Pages.
+        stockfish = new Worker('engine/stockfish-19-lite-single.js');
+        stockfish.onerror = function(err) {
+            console.warn("Engine failed to start, using random fallback moves:", err.message || err);
+            stockfish = null;
+            aiReady = false;
+        };
+        stockfish.onmessage = function(event) {
+            const line = typeof event === 'object' ? event.data : event;
+            if (line === 'readyok' || line === 'uciok') aiReady = true;
+            
+            if (line.startsWith('info depth')) {
+                const scoreMatch = line.match(/score cp (-?\d+)/);
+                const mateMatch = line.match(/score mate (-?\d+)/);
+                const pvMatch = line.match(/ pv (.*)/);
 
-                    let evalScoreStr = "";
-                    let humanEval = "";
+                let evalScoreStr = "";
+                let humanEval = "";
 
-                    if (isDrunkAI) {
-                        evalScoreStr = "🍹 Drunk Eval";
-                        humanEval = "Loki is dizzy from the drink and plays randomly!";
-                    } else if (mateMatch) {
-                        let m = parseInt(mateMatch[1]);
-                        if (turn === 'b') m = -m;
-                        evalScoreStr = `Mate in ${Math.abs(m)}`;
-                        humanEval = m > 0 ? "White has forced Checkmate!" : "Black has forced Checkmate!";
-                    } else if (scoreMatch) {
-                        let cp = parseInt(scoreMatch[1]);
-                        if (turn === 'b') cp = -cp;
-                        
-                        let pawnVal = (cp / 100).toFixed(2);
-                        evalScoreStr = (cp >= 0 ? "+" : "") + pawnVal;
-
-                        if (cp > 400) humanEval = "White has a decisive winning advantage.";
-                        else if (cp > 150) humanEval = "White has a strong tactical advantage.";
-                        else if (cp > 40) humanEval = "White is slightly better.";
-                        else if (cp < -400) humanEval = "Black has a decisive winning advantage.";
-                        else if (cp < -150) humanEval = "Black has a strong tactical advantage.";
-                        else if (cp < -40) humanEval = "Black is slightly better.";
-                        else humanEval = "Position is evenly balanced.";
-                    }
-
-                    let pvLine = "";
-                    if (pvMatch && pvMatch[1]) {
-                        const moves = pvMatch[1].split(' ').slice(0, 4).join(' ');
-                        pvLine = `Best line: ${moves}...`;
-                    }
-
-                    currentTurnAIAnalysis = {
-                        score: evalScoreStr,
-                        desc: humanEval,
-                        pv: pvLine
-                    };
-
-                    if (isAIThinking && !isHintRequest) updateAILogDisplay();
-                }
-                
-                if (line.startsWith('bestmove')) {
-                    const moveStr = line.split(' ')[1];
-                    isAIThinking = false;
+                if (isDrunkAI) {
+                    evalScoreStr = "🍹 Drunk Eval";
+                    humanEval = "Loki is dizzy from the drink and plays randomly!";
+                } else if (mateMatch) {
+                    let m = parseInt(mateMatch[1]);
+                    if (turn === 'b') m = -m;
+                    evalScoreStr = `Mate in ${Math.abs(m)}`;
+                    humanEval = m > 0 ? "White has forced Checkmate!" : "Black has forced Checkmate!";
+                } else if (scoreMatch) {
+                    let cp = parseInt(scoreMatch[1]);
+                    if (turn === 'b') cp = -cp;
                     
-                    if (isHintRequest) {
-                        isHintRequest = false;
-                        
-                        const hintBtn = document.getElementById('hint-btn');
-                        hintBtn.classList.remove('active-hint');
-                        hintBtn.innerHTML = "💡";
+                    let pawnVal = (cp / 100).toFixed(2);
+                    evalScoreStr = (cp >= 0 ? "+" : "") + pawnVal;
 
-                        showHintMove(moveStr);
-                    } else {
-                        if (isAutoplayActive && turn === 'w') {
-                            const reason = generateMoveReason(moveStr, "Loki");
-                            showSpeechBubble(reason);
-                        }
-
-                        appendAIFinalMove(moveStr);
-                        if (moveStr) animateAIMove(moveStr);
-                    }
+                    if (cp > 400) humanEval = "White has a decisive winning advantage.";
+                    else if (cp > 150) humanEval = "White has a strong tactical advantage.";
+                    else if (cp > 40) humanEval = "White is slightly better.";
+                    else if (cp < -400) humanEval = "Black has a decisive winning advantage.";
+                    else if (cp < -150) humanEval = "Black has a strong tactical advantage.";
+                    else if (cp < -40) humanEval = "Black is slightly better.";
+                    else humanEval = "Position is evenly balanced.";
                 }
-            };
-            stockfish.postMessage("uci");
-            stockfish.postMessage("isready");
-        }).catch(() => { console.log("Engine load failed"); });
-    } catch(e) { console.log("Worker error"); }
+
+                let pvLine = "";
+                if (pvMatch && pvMatch[1]) {
+                    const moves = pvMatch[1].split(' ').slice(0, 4).join(' ');
+                    pvLine = `Best line: ${moves}...`;
+                }
+
+                currentTurnAIAnalysis = {
+                    score: evalScoreStr,
+                    desc: humanEval,
+                    pv: pvLine
+                };
+
+                if (isAIThinking && !isHintRequest) updateAILogDisplay();
+            }
+            
+            if (line.startsWith('bestmove')) {
+                const moveStr = line.split(' ')[1];
+                isAIThinking = false;
+                
+                if (isHintRequest) {
+                    isHintRequest = false;
+                    
+                    const hintBtn = document.getElementById('hint-btn');
+                    hintBtn.classList.remove('active-hint');
+                    hintBtn.innerHTML = "💡";
+
+                    showHintMove(moveStr);
+                } else {
+                    if (isAutoplayActive && turn === 'w') {
+                        const reason = generateMoveReason(moveStr, "Loki");
+                        showSpeechBubble(reason);
+                    }
+
+                    appendAIFinalMove(moveStr);
+                    if (moveStr) animateAIMove(moveStr);
+                }
+            }
+        };
+        stockfish.postMessage("uci");
+        stockfish.postMessage("isready");
+    } catch(e) { console.warn("Engine worker could not be created:", e); stockfish = null; }
 }
 
 function resetGame() {
@@ -1603,6 +1724,12 @@ function resetGame() {
     enPassantTarget = null;
     moveHistory = [];
     gameStateHistory = [];
+    halfmoveClock = 0;
+    positionHistory = [positionKey(boardState, turn, castlingRights, enPassantTarget)];
+    gameResult = '*';
+    gameTermination = '';
+    extrasLog = [];
+    gameStartDate = new Date();
     isAIThinking = false;
     isHintRequest = false;
     currentHint = null;
@@ -1638,6 +1765,9 @@ function saveGameState() {
         castlingRights: { ...castlingRights },
         enPassantTarget: enPassantTarget ? [...enPassantTarget] : null,
         moveHistory: [...moveHistory],
+        halfmoveClock: halfmoveClock,
+        positionHistory: [...positionHistory],
+        extrasLog: extrasLog.map(e => ({ ...e })),
         openingHistoryMap: JSON.parse(JSON.stringify(openingHistoryMap)),
         whiteTime: whiteTime,
         blackTime: blackTime,
@@ -1666,6 +1796,11 @@ function undoMove() {
         castlingRights = stateToRestore.castlingRights;
         enPassantTarget = stateToRestore.enPassantTarget;
         moveHistory = stateToRestore.moveHistory;
+        halfmoveClock = stateToRestore.halfmoveClock || 0;
+        positionHistory = stateToRestore.positionHistory || [];
+        extrasLog = stateToRestore.extrasLog || [];
+        gameResult = '*';
+        gameTermination = '';
         openingHistoryMap = stateToRestore.openingHistoryMap || {};
         whiteTime = stateToRestore.whiteTime !== undefined ? stateToRestore.whiteTime : whiteTime;
         blackTime = stateToRestore.blackTime !== undefined ? stateToRestore.blackTime : blackTime;
@@ -1811,12 +1946,99 @@ function appendAIFinalMove(moveStr) {
     aiContainer.scrollTop = aiContainer.scrollHeight;
 }
 
+/* ---------- Move log export: clipboard and .txt download, in PGN format ---------- */
+
+function setGameResult(result, termination) {
+    gameResult = result;
+    gameTermination = termination;
+}
+
+function buildPGN() {
+    const pad = n => String(n).padStart(2, '0');
+    const d = gameStartDate;
+    const isAI = document.getElementById('mode').value === 'ai';
+    const tc = document.getElementById('time-control').value;
+    const pgnEscape = v => String(v).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+    const opening = lastAnnouncedOpening
+        ? lastAnnouncedOpening.split('\n')[0].replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{27BF}]/gu, '').replace(/\s*[!]+$/, '').trim()
+        : '';
+
+    const headers = [
+        ['Event', 'LokiChess game'],
+        ['Site', 'https://lokichess.com'],
+        ['Date', `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}`],
+        ['Round', '-'],
+        ['White', isAI ? 'Player' : 'White'],
+        ['Black', isAI ? `Loki (${getActiveDifficultyName()})` : 'Black'],
+        ['Result', gameResult],
+        ['TimeControl', tc === 'none' ? '-' : tc.replace(/\|/g, '+')]
+    ];
+    if (opening) headers.push(['Opening', opening]);
+    if (gameTermination) headers.push(['Termination', gameTermination]);
+    headers.push(['Annotator', 'LokiChess by JP Hakoluoto']);
+
+    // Movetext with the Extras as comments, wrapped at 80 characters.
+    const tokens = [];
+    const commentsAt = ply => extrasLog.filter(e => e.ply === ply).forEach(e => tokens.push(`{${e.text.replace(/[{}]/g, '')}}`));
+    moveHistory.forEach((move, i) => {
+        commentsAt(i);
+        if (i % 2 === 0) tokens.push(`${i / 2 + 1}.`);
+        else if (extrasLog.some(e => e.ply === i)) tokens.push(`${(i - 1) / 2 + 1}...`);
+        tokens.push(move);
+    });
+    commentsAt(moveHistory.length);
+    tokens.push(gameResult);
+
+    const lines = [];
+    let line = '';
+    tokens.forEach(t => {
+        if (line && (line + ' ' + t).length > 80) { lines.push(line); line = t; }
+        else line = line ? line + ' ' + t : t;
+    });
+    if (line) lines.push(line);
+
+    return headers.map(([k, v]) => `[${k} "${pgnEscape(v)}"]`).join('\n') + '\n\n' + lines.join('\n') + '\n';
+}
+
+function copyMoveLog() {
+    const pgn = buildPGN();
+    const done = () => showSpeechBubble("Move log copied to the clipboard!");
+    const fallback = () => {
+        // Older browsers and non-secure (http://) pages have no async clipboard API.
+        const ta = document.createElement('textarea');
+        ta.value = pgn;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, pgn.length); // iOS
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (ok) done(); else showSpeechBubble("Copy failed. Try the download button instead.");
+    };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(pgn).then(done, fallback);
+    else fallback();
+}
+
+function downloadMoveLog() {
+    const pad = n => String(n).padStart(2, '0');
+    const d = gameStartDate;
+    const name = `lokichess-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.txt`;
+    const url = URL.createObjectURL(new Blob([buildPGN()], { type: 'text/plain;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 function updateMoveLog(moveNotation) {
     moveHistory.push(moveNotation);
     rebuildMoveLogUI();
 }
 
-function toAlgebraic(r, c) { return String.fromCharCode(97 + c) + (8 - r); }
 
 function drawBoard() {
     const boardEl = document.getElementById('board');
@@ -2034,6 +2256,8 @@ function handleSquareClick(r, c) {
 
             setTimeout(() => {
                 boardState[r][c] = '';
+                extrasLog.push({ ply: moveHistory.length, text: `Revolver: ${PIECE_NAMES[piece[1]]} on ${toAlgebraic(r, c)} shot` });
+                if (piece[1] === 'K') setGameResult(piece[0] === 'w' ? '0-1' : '1-0', 'king shot with the Revolver');
                 
                 const aiContainer = document.getElementById('ai-log-content');
                 const p = document.createElement('div');
@@ -2159,37 +2383,18 @@ function executeMove(from, move, promoPiece = 'Q') {
     }
 
     const [fr, fc] = from;
-    const { r: tr, c: tc, type } = move;
     const piece = boardState[fr][fc];
+    if (piece[1] !== 'P' || (move.r !== 0 && move.r !== 7)) promoPiece = 'Q';
 
-    const isCapture = boardState[tr][tc] !== '' || type === 'enPassant';
+    // Notation must be computed on the position before the move.
+    const moveNotation = moveToSAN(boardState, from, move, promoPiece, castlingRights, enPassantTarget);
+    const result = applyMove(boardState, from, move, promoPiece, castlingRights);
+    const isCapture = result.isCapture;
 
-    if (type === 'enPassant') boardState[turn === 'w' ? tr + 1 : tr - 1][tc] = '';
-    if (type === 'castleK') { boardState[fr][7] = ''; boardState[fr][5] = turn + 'R'; }
-    else if (type === 'castleQ') { boardState[fr][0] = ''; boardState[fr][3] = turn + 'R'; }
-
-    enPassantTarget = (piece[1] === 'P' && Math.abs(tr - fr) === 2) ? [(fr + tr) / 2, fc] : null;
-
-    if (piece === 'wK') { castlingRights.wK = false; castlingRights.wQ = false; }
-    if (piece === 'bK') { castlingRights.bK = false; castlingRights.bQ = false; }
-    if (piece === 'wR' && fr === 7 && fc === 7) castlingRights.wK = false;
-    if (piece === 'wR' && fr === 7 && fc === 0) castlingRights.wQ = false;
-    if (piece === 'bR' && fr === 0 && fc === 7) castlingRights.bK = false;
-    if (piece === 'bR' && fr === 0 && fc === 0) castlingRights.bQ = false;
-
-    boardState[tr][tc] = piece;
-    boardState[fr][fc] = '';
-
-    if (piece[1] === 'P' && (tr === 0 || tr === 7)) boardState[tr][tc] = turn + promoPiece;
-
-    let moveNotation = "";
-    if (type === 'castleK') {
-        moveNotation = "O-O";
-    } else if (type === 'castleQ') {
-        moveNotation = "O-O-O";
-    } else {
-        moveNotation = (piece[1] === 'P' ? '' : piece[1]) + (isCapture ? 'x' : '') + toAlgebraic(tr, tc);
-    }
+    boardState = result.state;
+    castlingRights = result.castlingRights;
+    enPassantTarget = result.enPassantTarget;
+    halfmoveClock = result.resetsHalfmoveClock ? 0 : halfmoveClock + 1;
 
     updateMoveLog(moveNotation);
     updateScoreDisplay();
@@ -2204,6 +2409,7 @@ function executeMove(from, move, promoPiece = 'Q') {
 
     turn = turn === 'w' ? 'b' : 'w';
     updateClockUI();
+    positionHistory.push(positionKey(boardState, turn, castlingRights, enPassantTarget));
 
     const hasLegalMoves = playerHasLegalMoves(turn);
     const inCheck = isKingInCheck(turn, boardState);
@@ -2219,6 +2425,7 @@ function executeMove(from, move, promoPiece = 'Q') {
         isClockActive = false;
         const isAI = document.getElementById('mode').value === 'ai';
         if (inCheck) {
+            setGameResult(turn === 'w' ? '0-1' : '1-0', 'checkmate');
             infoEl.textContent = `Game Over! ${turn === 'w' ? 'Black' : 'White'} won!`;
             if (isAI) {
                 if (turn === 'b') triggerGameOver(true, "Checkmate! You won!");
@@ -2227,9 +2434,18 @@ function executeMove(from, move, promoPiece = 'Q') {
                 triggerGameOver(true, `${turn === 'w' ? 'Black' : 'White'} won by Checkmate!`);
             }
         } else {
+            setGameResult('1/2-1/2', 'stalemate');
             infoEl.textContent = "Game Over! Draw by Stalemate.";
             triggerGameOver(false, "Game ended in a Stalemate!");
         }
+    } else if (getDrawReason()) {
+        const reason = getDrawReason();
+        stopAutoplay();
+        clearInterval(clockInterval);
+        isClockActive = false;
+        setGameResult('1/2-1/2', reason);
+        infoEl.textContent = `Game Over! Draw by ${reason}.`;
+        triggerGameOver(false, `Game ended in a draw by ${reason}!`);
     } else {
         infoEl.textContent = `Turn: ${turn === 'w' ? 'White' : 'Black'}${inCheck ? ' (CHECK!)' : ''}${isDrunkAI ? ' (Loki is drunk 🍹)' : ''}`;
         
@@ -2241,6 +2457,15 @@ function executeMove(from, move, promoPiece = 'Q') {
         }
     }
     drawBoard();
+}
+
+// Automatic draws other than stalemate; returns a reason or null.
+function getDrawReason() {
+    if (isInsufficientMaterial(boardState)) return "insufficient material";
+    if (halfmoveClock >= 100) return "the 50-move rule";
+    const current = positionHistory[positionHistory.length - 1];
+    if (positionHistory.filter(k => k === current).length >= 3) return "threefold repetition";
+    return null;
 }
 
 function triggerGameOver(isVictory, msg) {
@@ -2364,131 +2589,12 @@ function makeFallbackAIMove() {
 }
 
 function boardToFEN() {
-    let fen = "";
-    for (let r = 0; r < 8; r++) {
-        let empty = 0;
-        for (let c = 0; c < 8; c++) {
-            const p = boardState[r][c];
-            if (!p) empty++;
-            else {
-                if (empty > 0) { fen += empty; empty = 0; }
-                fen += p[0] === 'w' ? p[1] : p[1].toLowerCase();
-            }
-        }
-        if (empty > 0) fen += empty;
-        if (r < 7) fen += "/";
-    }
-    fen += ` ${turn} `;
-    let castling = "";
-    if (castlingRights.wK) castling += "K";
-    if (castlingRights.wQ) castling += "Q";
-    if (castlingRights.bK) castling += "k";
-    if (castlingRights.bQ) castling += "q";
-    fen += (castling || "-") + " ";
-    if (enPassantTarget) fen += String.fromCharCode(97 + enPassantTarget[1]) + (8 - enPassantTarget[0]);
-    else fen += "-";
-    fen += " 0 1";
-    return fen;
-}
-
-function getPseudoMoves(r, c, state, epTarget) {
-    const piece = state[r][c];
-    if (!piece) return [];
-    const color = piece[0], type = piece[1], moves = [];
-    const addMove = (tr, tc, moveType = 'normal') => {
-        if (tr >= 0 && tr < 8 && tc >= 0 && tc < 8) {
-            const target = state[tr][tc];
-            if (!target || target[0] !== color) {
-                moves.push({ r: tr, c: tc, type: moveType });
-                return !target;
-            }
-        }
-        return false;
-    };
-    if (type === 'P') {
-        const dir = color === 'w' ? -1 : 1, startRow = color === 'w' ? 6 : 1;
-        if (state[r + dir] && !state[r + dir][c]) {
-            moves.push({ r: r + dir, c, type: 'normal' });
-            if (r === startRow && !state[r + 2 * dir][c]) moves.push({ r: r + 2 * dir, c, type: 'normal' });
-        }
-        for (let dc of [-1, 1]) {
-            const tc = c + dc, tr = r + dir;
-            if (tr >= 0 && tr < 8 && tc >= 0 && tc < 8) {
-                if (state[tr][tc] && state[tr][tc][0] !== color) moves.push({ r: tr, c: tc, type: 'normal' });
-                if (epTarget && epTarget[0] === tr && epTarget[1] === tc) moves.push({ r: tr, c: tc, type: 'enPassant' });
-            }
-        }
-    } else if (type === 'N') {
-        [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]].forEach(([dr, dc]) => addMove(r + dr, c + dc));
-    } else if (type === 'K') {
-        [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]].forEach(([dr, dc]) => addMove(r + dr, c + dc));
-    } else {
-        const dirs = [];
-        if (type === 'R' || type === 'Q') dirs.push([-1,0],[1,0],[0,-1],[0,1]);
-        if (type === 'B' || type === 'Q') dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
-        dirs.forEach(([dr, dc]) => {
-            let tr = r + dr, tc = c + dc;
-            while (addMove(tr, tc)) { tr += dr; tc += dc; }
-        });
-    }
-    return moves;
-}
-
-function isSquareAttacked(r, c, attackerColor, state) {
-    for (let ar = 0; ar < 8; ar++) {
-        for (let ac = 0; ac < 8; ac++) {
-            if (state[ar][ac] && state[ar][ac][0] === attackerColor) {
-                if (getPseudoMoves(ar, ac, state, null).some(m => m.r === r && m.c === c)) return true;
-            }
-        }
-    }
-    return false;
-}
-
-function isKingInCheck(color, state) {
-    let kr = -1, kc = -1;
-    for (let r = 0; r < 8; r++) {
-        for (let c = 0; c < 8; c++) {
-            if (state[r][c] === color + 'K') { kr = r; kc = c; break; }
-        }
-    }
-    return isSquareAttacked(kr, kc, color === 'w' ? 'b' : 'w', state);
-}
-
-function getLegalMoves(r, c, state, cRights, epTarget) {
-    const piece = state[r][c], color = piece[0];
-    const pseudo = getPseudoMoves(r, c, state, epTarget);
-    const legal = [];
-    pseudo.forEach(m => {
-        const tempState = state.map(row => [...row]);
-        if (m.type === 'enPassant') tempState[color === 'w' ? m.r + 1 : m.r - 1][m.c] = '';
-        tempState[m.r][m.c] = tempState[r][c];
-        tempState[r][c] = '';
-        if (!isKingInCheck(color, tempState)) legal.push(m);
-    });
-    if (piece[1] === 'K' && !isKingInCheck(color, state)) {
-        const enemy = color === 'w' ? 'b' : 'w', rank = color === 'w' ? 7 : 0;
-        if ((color === 'w' ? cRights.wK : cRights.bK) && !state[rank][5] && !state[rank][6] &&
-            !isSquareAttacked(rank, 5, enemy, state) && !isSquareAttacked(rank, 6, enemy, state)) {
-            legal.push({ r: rank, c: 6, type: 'castleK' });
-        }
-        if ((color === 'w' ? cRights.wQ : cRights.bQ) && !state[rank][1] && !state[rank][2] && !state[rank][3] &&
-            !isSquareAttacked(rank, 2, enemy, state) && !isSquareAttacked(rank, 2, enemy, state)) {
-            legal.push({ r: rank, c: 2, type: 'castleQ' });
-        }
-    }
-    return legal;
+    // Full move number counts from 1 and goes up after every Black move.
+    return toFEN(boardState, turn, castlingRights, enPassantTarget, halfmoveClock, Math.floor(moveHistory.length / 2) + 1);
 }
 
 function playerHasLegalMoves(color) {
-    for (let r = 0; r < 8; r++) {
-        for (let c = 0; c < 8; c++) {
-            if (boardState[r][c] && boardState[r][c][0] === color) {
-                if (getLegalMoves(r, c, boardState, castlingRights, enPassantTarget).length > 0) return true;
-            }
-        }
-    }
-    return false;
+    return hasAnyLegalMove(color, boardState, castlingRights, enPassantTarget);
 }
 
 initStockfish();
