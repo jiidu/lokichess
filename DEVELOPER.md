@@ -17,7 +17,7 @@ This guide is for developers who want to understand, run or change LokiChess. Fo
 
 ## Overview
 
-LokiChess is a single-page browser chess game by JP Hakoluoto with no dependencies to install (v0.9.1). It is one `index.html`, a rules engine (`chess-rules.js`) and an openings data file, with Stockfish 19 as the AI opponent. It is served as static files from GitHub Pages at [lokichess.com](https://lokichess.com). License: GPL-3.0-or-later with additional attribution terms (see [LICENSE](LICENSE)).
+LokiChess is a single-page browser chess game by JP Hakoluoto with no dependencies to install (v0.9.2). It is one `index.html`, a rules engine (`chess-rules.js`) and an openings data file, with Stockfish 19 as the AI opponent. It is served as static files from GitHub Pages at [lokichess.com](https://lokichess.com). License: GPL-3.0-or-later with additional attribution terms (see [LICENSE](LICENSE)).
 
 Features:
 
@@ -125,11 +125,11 @@ Debugging tips:
 - Every function and state variable is global, so you can inspect and drive the game from the DevTools console (`boardState`, `boardToFEN()`, `triggerAIMove()`). `parseFEN(fen)` returns a position you can assign to `boardState`, `turn`, `castlingRights` and `enPassantTarget` to set one up.
 - Saved settings live under the `localStorage` key `lokichess_settings`; delete it to return to defaults.
 - Browsers block audio until the first click or tap, which is why `startMusicFirstTime()` is bound to the first `click`/`touchstart`.
-- Test mobile behaviour with DevTools device emulation and on a real iOS device; v0.8.12 changed iOS touch handling. Phones get a fixed-width viewport: `width=600` in portrait, so the board fills the screen, and `width=1100` in landscape (set by a small script next to the tag). A `@media (max-width: 720px)` block at the end of the stylesheet gives the 600px layout: no empty left column, side panels below the board, and menus that open over the board. Desktop browsers ignore the viewport tag.
+- Test mobile behaviour with DevTools device emulation and on a real iOS device; v0.8.12 changed iOS touch handling. Phones get a fixed-width viewport: `width=600` in portrait, so the board fills the screen, and `width=1100` in landscape (set by a small script next to the tag). A `@media (max-width: 720px)` block at the end of the stylesheet gives the 600px layout: the board is centred, the menu button is fixed in the top-right corner and opens the toolbar as a row along the top edge, the settings and extras menus drop down below it, and the side panels move below the board. Desktop browsers ignore the viewport tag.
 
 ## Key modules
 
-The script is organised by feature. Approximate line numbers refer to `index.html` at v0.9.1.
+The script is organised by feature. Approximate line numbers refer to `index.html` at v0.9.2.
 
 | Area | Main functions | Lines |
 | --- | --- | --- |
@@ -209,7 +209,7 @@ Every push to `main` runs the tests and, if they pass, deploys the whole reposit
 
 **Branching.** Work is done on `dev` and merged to `main` through pull requests. Merging to `main` is the release.
 
-**Versioning.** The version string is hard-coded in the header (`<span class="version">v0.9.1</span>`), and repeated in `package.json` and in the JSON-LD `softwareVersion`. Bump them by hand in the same commit as the change and put the version in the commit message (e.g. "Improved mobile controls, v0.8.12").
+**Versioning.** The version string is hard-coded in the header (`<span class="version">v0.9.2</span>`), and repeated in `package.json` and in the JSON-LD `softwareVersion`. Bump them by hand in the same commit as the change and put the version in the commit message (e.g. "Improved mobile controls, v0.8.12").
 
 **Manual test checklist before merging to `main`:**
 
