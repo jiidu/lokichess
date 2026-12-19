@@ -8,6 +8,6 @@
   "homepage": "https://lokichess.com",
   "repository": "github:jiidu/lokichess",
   "scripts": {
-    "test": "node --test test/"
+    "test": "node --test"
   }
 }

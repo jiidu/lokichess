@@ -1971,7 +1971,7 @@ function buildPGN() {
         ['White', isAI ? 'Player' : 'White'],
         ['Black', isAI ? `Loki (${getActiveDifficultyName()})` : 'Black'],
         ['Result', gameResult],
-        ['TimeControl', tc === 'none' ? '-' : tc.replace('|', '+')]
+        ['TimeControl', tc === 'none' ? '-' : tc.replace(/\|/g, '+')]
     ];
     if (opening) headers.push(['Opening', opening]);
     if (gameTermination) headers.push(['Termination', gameTermination]);
