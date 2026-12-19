@@ -8,6 +8,19 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <!-- Phones in portrait get a 600px-wide layout (board fills the screen); the script below
+         switches landscape to the wide layout. Desktop browsers ignore this tag. -->
+    <meta name="viewport" id="viewport-meta" content="width=600">
+    <script>
+        (function () {
+            const meta = document.getElementById('viewport-meta');
+            const landscape = window.matchMedia('(orientation: landscape)');
+            const update = () => meta.setAttribute('content', landscape.matches ? 'width=1100' : 'width=600');
+            update();
+            if (landscape.addEventListener) landscape.addEventListener('change', update);
+            else if (landscape.addListener) landscape.addListener(update); // older Safari
+        })();
+    </script>
     <title>LokiChess – Free Online Chess vs Stockfish by JP Hakoluoto</title>
     <meta name="description" content="Play free chess in your browser against Loki, a Stockfish 19 AI with five difficulty levels, or a friend. Live analysis, hints, opening explorer, chess clock and fun twists. Open source, by JP Hakoluoto.">
     <meta name="author" content="JP Hakoluoto">
@@ -56,7 +69,7 @@
         "playMode": ["SinglePlayer", "MultiPlayer"],
         "inLanguage": "en",
         "isAccessibleForFree": true,
-        "softwareVersion": "0.9.0",
+        "softwareVersion": "0.9.1",
         "license": "https://www.gnu.org/licenses/gpl-3.0.html",
         "codeRepository": "https://github.com/jiidu/lokichess",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
@@ -675,6 +688,20 @@
             background-size: 80%; background-repeat: no-repeat; background-position: center;
         }
         .promo-btn:hover { transform: scale(1.15); }
+
+        /* Compact layout for narrow screens (phones in portrait use a 600px viewport):
+           the empty left column is removed, side panels move below the board and
+           the settings and extras menus open over the board. */
+        @media (max-width: 720px) {
+            .game-layout { flex-wrap: wrap; }
+            .middle-column { order: 1; }
+            .right-slot { order: 2; width: 48px; margin-left: 8px; }
+            .left-slot { order: 3; width: 100%; margin: 12px 0 0; justify-content: center; }
+            #side-panel { width: 548px; height: auto; }
+            #side-panel .panel-box { height: 220px; flex: none; }
+            #settings-panel { left: auto; right: 56px; top: 52px; }
+            #extra-panel { left: auto; right: 56px; }
+        }
     </style>
 </head>
 <body class="theme-classic">
@@ -685,7 +712,7 @@
 <header class="header">
     <h1>LokiChess</h1>
     <img src="chess_images/logo1.png" alt="LokiChess logo – chess game by JP Hakoluoto" class="header-logo" onerror="this.style.display='none'">
-    <span class="version">v0.9.0</span>
+    <span class="version">v0.9.1</span>
 </header>
 
 <section class="visually-hidden" aria-label="About LokiChess">
