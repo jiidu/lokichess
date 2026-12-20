@@ -1556,10 +1556,17 @@ function changeMusicTrack(trackFile) {
         playRandomTrack();
         return;
     }
+    // The value comes from the page (and from localStorage through the settings),
+    // so only a file from our own track list is ever used as the audio source.
+    const knownTrack = MUSIC_TRACKS.find(track => track === trackFile);
+    if (!knownTrack) {
+        console.warn("Unknown music track:", trackFile);
+        return;
+    }
     const bgMusic = byId('bg-music');
     bgMusic.loop = true;
-    bgMusic.src = trackFile;
-    lastPlayedTrack = trackFile;
+    bgMusic.src = knownTrack;
+    lastPlayedTrack = knownTrack;
     playBackgroundMusic();
 }
 
