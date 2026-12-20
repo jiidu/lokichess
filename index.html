@@ -69,7 +69,7 @@
         "playMode": ["SinglePlayer", "MultiPlayer"],
         "inLanguage": "en",
         "isAccessibleForFree": true,
-        "softwareVersion": "0.9.2",
+        "softwareVersion": "0.9.3",
         "license": "https://www.gnu.org/licenses/gpl-3.0.html",
         "codeRepository": "https://github.com/jiidu/lokichess",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
@@ -719,7 +719,7 @@
 <header class="header">
     <h1>LokiChess</h1>
     <img src="chess_images/logo1.png" alt="LokiChess logo – chess game by JP Hakoluoto" class="header-logo" onerror="this.style.display='none'">
-    <span class="version">v0.9.2</span>
+    <span class="version">v0.9.3</span>
 </header>
 
 <section class="visually-hidden" aria-label="About LokiChess">
@@ -867,14 +867,14 @@
         <div id="settings-panel">
             <div class="setting-item">
                 <label for="mode">Mode: </label>
-                <select id="mode" onchange="onSettingChange(); requestReset();">
+                <select id="mode" onchange="saveSettings(); requestReset();">
                     <option value="ai">Player vs Loki</option>
                     <option value="pvp">Player vs Player</option>
                 </select>
             </div>
             <div class="setting-item">
                 <label for="time-control">Time Control: </label>
-                <select id="time-control" onchange="onSettingChange(); requestReset();">
+                <select id="time-control" onchange="saveSettings(); requestReset();">
                     <option value="none" selected>No Clock (Off)</option>
                     <option value="60|0">1 min (Bullet)</option>
                     <option value="180|2">3 min | 2 sec (Fischer Blitz)</option>
@@ -885,7 +885,7 @@
             </div>
             <div class="setting-item">
                 <label for="difficulty">Difficulty: </label>
-                <select id="difficulty" onchange="onDifficultyChange(); onSettingChange();">
+                <select id="difficulty" onchange="onDifficultyChange(); saveSettings();">
                     <option value="toddler">Toddler Loki (Skill 0)</option>
                     <option value="puppy">Puppy Loki (d1)</option>
                     <option value="loki">Loki (d3)</option>
@@ -895,7 +895,7 @@
             </div>
             <div class="setting-item">
                 <label for="theme">Theme: </label>
-                <select id="theme" onchange="changeTheme(this.value); onSettingChange();">
+                <select id="theme" onchange="changeTheme(this.value); saveSettings();">
                     <option value="theme-classic" selected>Classic Wood</option>
                     <option value="theme-blue">Lichess Blue</option>
                     <option value="theme-emerald">Emerald Green</option>
@@ -906,7 +906,7 @@
             </div>
             <div class="setting-item">
                 <label for="texture">Texture: </label>
-                <select id="texture" onchange="changeTexture(this.value); onSettingChange();">
+                <select id="texture" onchange="changeTexture(this.value); saveSettings();">
                     <option value="texture-flat" selected>Flat Modern</option>
                     <option value="texture-wood">Wood Grain</option>
                     <option value="texture-marble">Marble</option>
@@ -917,7 +917,7 @@
             </div>
             <div class="setting-item">
                 <label for="music-track">Music: </label>
-                <select id="music-track" onchange="changeMusicTrack(this.value); onSettingChange();">
+                <select id="music-track" onchange="changeMusicTrack(this.value); saveSettings();">
                     <option value="chess_music/music1.mp3">Track 1</option>
                     <option value="chess_music/music2.mp3">Track 2</option>
                     <option value="chess_music/music3.mp3">Track 3</option>
@@ -931,27 +931,27 @@
             </div>
             <div class="setting-item">
                 <label for="particles-toggle">Particles</label>
-                <input type="checkbox" id="particles-toggle" checked onchange="toggleParticles(); onSettingChange();">
+                <input type="checkbox" id="particles-toggle" checked onchange="saveSettings();">
             </div>
             <div class="setting-item">
                 <label for="thoughts-toggle">Loki's Thoughts</label>
-                <input type="checkbox" id="thoughts-toggle" onchange="toggleSidePanels(); onSettingChange();">
+                <input type="checkbox" id="thoughts-toggle" onchange="toggleSidePanels(); saveSettings();">
             </div>
             <div class="setting-item">
                 <label for="log-toggle">Move Log</label>
-                <input type="checkbox" id="log-toggle" onchange="toggleSidePanels(); onSettingChange();">
+                <input type="checkbox" id="log-toggle" onchange="toggleSidePanels(); saveSettings();">
             </div>
             <div class="setting-item">
                 <label for="sound-toggle">SFX</label>
-                <input type="checkbox" id="sound-toggle" checked onchange="onSettingChange();">
+                <input type="checkbox" id="sound-toggle" checked onchange="saveSettings();">
             </div>
             <div class="setting-item">
                 <label for="music-toggle">Music</label>
-                <input type="checkbox" id="music-toggle" checked onchange="toggleMusic(); onSettingChange();">
+                <input type="checkbox" id="music-toggle" checked onchange="toggleMusic(); saveSettings();">
             </div>
             <div class="setting-item">
                 <label for="music-vol">Volume</label>
-                <input type="range" id="music-vol" min="0" max="1" step="0.1" value="0.3" oninput="updateMusicVol(); onSettingChange();" style="width: 70px;">
+                <input type="range" id="music-vol" min="0" max="1" step="0.1" value="0.3" oninput="updateMusicVol(); saveSettings();" style="width: 70px;">
             </div>
         </div>
     </div>
@@ -962,173 +962,320 @@
 <script src="chess-rules.js"></script>
 
 <script>
-const PIECE_IMAGES = {
-    'wK': 'chess_images/pieces/wK.svg',
-    'wQ': 'chess_images/pieces/wQ.svg',
-    'wR': 'chess_images/pieces/wR.svg',
-    'wB': 'chess_images/pieces/wB.svg',
-    'wN': 'chess_images/pieces/wN.svg',
-    'wP': 'chess_images/pieces/wP.svg',
-    'bK': 'chess_images/pieces/bK.svg',
-    'bQ': 'chess_images/pieces/bQ.svg',
-    'bR': 'chess_images/pieces/bR.svg',
-    'bB': 'chess_images/pieces/bB.svg',
-    'bN': 'chess_images/pieces/bN.svg',
-    'bP': 'chess_images/pieces/bP.svg'
+/* =====================================================================
+ * Constants
+ * ===================================================================== */
+
+const PIECE_NAMES = { P: 'Pawn', N: 'Knight', B: 'Bishop', R: 'Rook', Q: 'Queen', K: 'King' };
+const PIECE_VALUES = { P: 1, N: 3, B: 3, R: 5, Q: 9, K: 0 };
+const PROMOTION_CHOICES = ['Q', 'R', 'B', 'N'];
+
+const STARTING_POSITION = [
+    ['bR', 'bN', 'bB', 'bQ', 'bK', 'bB', 'bN', 'bR'],
+    ['bP', 'bP', 'bP', 'bP', 'bP', 'bP', 'bP', 'bP'],
+    ['', '', '', '', '', '', '', ''],
+    ['', '', '', '', '', '', '', ''],
+    ['', '', '', '', '', '', '', ''],
+    ['', '', '', '', '', '', '', ''],
+    ['wP', 'wP', 'wP', 'wP', 'wP', 'wP', 'wP', 'wP'],
+    ['wR', 'wN', 'wB', 'wQ', 'wK', 'wB', 'wN', 'wR']
+];
+
+const BOARD_SIZE = 8;
+const LAST_ROW = BOARD_SIZE - 1;
+const FILE_LETTERS = 'abcdefgh';
+// Must match the square size in the CSS (#board grid and .square).
+const SQUARE_SIZE_PX = 60;
+const BOARD_SIZE_PX = BOARD_SIZE * SQUARE_SIZE_PX;
+// Rows and columns of d4, e4, d5 and e5, used to describe central moves.
+const CENTER_INDICES = [3, 4];
+
+// Stockfish search settings per difficulty: depth in plies, time in ms, Skill Level 0-20.
+const DIFFICULTY_LEVELS = {
+    toddler: { name: 'Toddler Loki', depth: 1, moveTime: 100, skill: 0 },
+    puppy: { name: 'Puppy Loki', depth: 1, moveTime: 150, skill: 3 },
+    loki: { name: 'Loki', depth: 3, moveTime: 400, skill: 7 },
+    senior: { name: 'Senior Loki', depth: 12, moveTime: 1500, skill: 20 },
+    gm: { name: 'GM Loki', depth: 18, moveTime: 3000, skill: 20 }
 };
+// Used if the saved difficulty is not one of the levels above.
+const DEFAULT_SEARCH = { depth: 8, moveTime: 1000, skill: 20 };
+// Hints and White's moves in autoplay always use full strength.
+const ANALYSIS_SEARCH = { depth: 18, moveTime: 2500, skill: 20 };
+const DRUNK_SEARCH = { depth: 1, moveTime: 200, skill: 0 };
+const DRUNK_LOKI_NAME = 'Drunk Loki 🍹';
 
-const PIECE_NAMES = { 'P': 'Pawn', 'N': 'Knight', 'B': 'Bishop', 'R': 'Rook', 'Q': 'Queen', 'K': 'King' };
-const PIECE_VALUES = { 'P': 1, 'N': 3, 'B': 3, 'R': 5, 'Q': 9, 'K': 0 };
+// Evaluation thresholds in centipawns for the plain-language description.
+const DECISIVE_ADVANTAGE_CP = 400;
+const STRONG_ADVANTAGE_CP = 150;
+const SLIGHT_ADVANTAGE_CP = 40;
+const BEST_LINE_PREVIEW_MOVES = 4;
 
-let boardState, turn, selectedPos, validMoves, castlingRights, enPassantTarget;
-let pendingPromotionMove = null;
-let stockfish = null, aiReady = false;
-let draggedPiece = null, dragStartPos = null;
-let musicStarted = false;
-let moveHistory = [];
-let gameStateHistory = [];
+const AI_REPLY_DELAY_MS = 250;
+const AUTOPLAY_MOVE_DELAY_MS = 600;
+const FALLBACK_MOVE_DELAY_MS = 500;
+// Must match the transition time of .shot-fly in the CSS.
+const REVOLVER_SHOT_DURATION_MS = 500;
+const MOVE_ANIMATION_MS = 250;
+const SPEECH_BUBBLE_DURATION_MS = 5000;
+const DOWNLOAD_URL_LIFETIME_MS = 1000;
+
+const LOW_TIME_WARNING_SECONDS = 20;
+// The 50-move rule counts moves by both sides, so 100 plies.
+const FIFTY_MOVE_RULE_PLIES = 100;
+const REPETITIONS_FOR_DRAW = 3;
+const PGN_LINE_WIDTH = 80;
+
+const SETTINGS_STORAGE_KEY = 'lokichess_settings';
+const MUSIC_TRACK_COUNT = 8;
+const MUSIC_TRACKS = Array.from({ length: MUSIC_TRACK_COUNT }, (_, index) => `chess_music/music${index + 1}.mp3`);
+const EMOJI_PATTERN = /[\u{1F300}-\u{1F9FF}\u{2600}-\u{27BF}]/gu;
+
+// The modals live inside #board, so they are put back after every redraw.
+const BOARD_MODAL_IDS = ['promotion-modal', 'confirm-modal', 'autoplay-confirm-modal', 'credits-modal', 'gameover-modal'];
+
+const GREETINGS = [
+    "Woof! Ready for a game?",
+    "Arf! Let's play some chess!",
+    "Woof! Show me your best moves!",
+    "Arf arf! Good luck, human!"
+];
+
+/* =====================================================================
+ * Game state
+ * ===================================================================== */
+
+// Position
+let boardState;
+let turn;
+let castlingRights;
+let enPassantTarget;
 let halfmoveClock = 0;          // Plies since the last capture or pawn move (50-move rule)
 let positionHistory = [];       // Position keys for threefold repetition
+let moveHistory = [];           // SAN of every move
+let gameStateHistory = [];      // Snapshots for undo, written by saveGameState()
+
+// Result and export
 let gameResult = '*';           // PGN result: '1-0', '0-1', '1/2-1/2' or '*' while playing
 let gameTermination = '';       // Human readable reason, e.g. "checkmate"
-let extrasLog = [];
-let gameStartDate = new Date();             // Extras used during the game: [{ ply, text }], exported as PGN comments
-let currentTurnAIAnalysis = { score: "", desc: "", pv: "" };
-let activeThinkingElement = null; // Holds the current thinking div in log
+let extrasLog = [];             // Extras used during the game: [{ ply, text }], exported as PGN comments
+let gameStartDate = new Date();
+
+// Player input
+let selectedPos = null;
+let validMoves = [];
+let pendingPromotionMove = null;
+let draggedPiece = null;
+let dragStartPos = null;
+
+// Engine
+let stockfish = null;
+let aiReady = false;
 let isAIThinking = false;
-let currentHint = null;
 let isHintRequest = false;
 let isAutoplayActive = false;
-let isUIHidden = true;
-let lastPlayedTrack = null;
-let speechBubbleTimer = null;
+let currentHint = null;
+let currentTurnAIAnalysis = { score: "", desc: "", pv: "" };
+let activeThinkingElement = null; // The AI log entry that shows the running analysis
 let lastExecutingAIType = "Loki";
-let lastAnnouncedOpening = "";
 
-// Clock Variables
+// Openings: the last one announced, and the one found after each ply for the move log
+let lastAnnouncedOpening = "";
+let openingHistoryMap = {};
+
+// Clock (times in seconds)
 let clockInterval = null;
-let whiteTime = 0, blackTime = 0;
+let whiteTime = 0;
+let blackTime = 0;
 let clockIncrement = 0;
 let isClockActive = false;
 let hasFirstMoveBeenMade = false;
 
-// Track openings per move index so they stay persistent in Move Log
-let openingHistoryMap = {};
-
-// Extra Features States
+// Extras
 let isDrunkAI = false;
 let isSwitcharooActive = false;
 let switcharooFirstPiece = null;
 let isRevolverActive = false;
 
-document.addEventListener('click', startMusicFirstTime, { once: true });
-document.addEventListener('touchstart', startMusicFirstTime, { once: true });
+// Interface
+let isUIHidden = true;
+let musicStarted = false;
+let lastPlayedTrack = null;
+let speechBubbleTimer = null;
 
-function startMusicFirstTime() {
-    if (!musicStarted && document.getElementById('music-toggle').checked) {
-        toggleMusic();
-    }
+/* =====================================================================
+ * Small helpers
+ * ===================================================================== */
+
+function byId(id) {
+    return document.getElementById(id);
 }
 
-/* LocalStorage Settings Management */
-function saveSettings() {
-    const settings = {
-        mode: document.getElementById('mode').value,
-        timeControl: document.getElementById('time-control').value,
-        difficulty: document.getElementById('difficulty').value,
-        theme: document.getElementById('theme').value,
-        texture: document.getElementById('texture').value,
-        musicTrack: document.getElementById('music-track').value,
-        particlesToggle: document.getElementById('particles-toggle').checked,
-        thoughtsToggle: document.getElementById('thoughts-toggle').checked,
-        logToggle: document.getElementById('log-toggle').checked,
-        soundToggle: document.getElementById('sound-toggle').checked,
-        musicToggle: document.getElementById('music-toggle').checked,
-        musicVol: document.getElementById('music-vol').value
+function showModal(id) {
+    byId(id).style.display = 'flex';
+}
+
+function hideModal(id) {
+    byId(id).style.display = 'none';
+}
+
+function isAIMode() {
+    return byId('mode').value === 'ai';
+}
+
+function colorName(color) {
+    return color === 'w' ? 'White' : 'Black';
+}
+
+// PGN result when the given side wins.
+function resultForWinner(color) {
+    return color === 'w' ? '1-0' : '0-1';
+}
+
+function pieceImageUrl(piece) {
+    return `chess_images/pieces/${piece}.svg`;
+}
+
+function isPromotionMove(piece, targetRow) {
+    return piece[1] === 'P' && (targetRow === 0 || targetRow === LAST_ROW);
+}
+
+function textToHTMLLines(text) {
+    return text.replace(/\n/g, '<br>');
+}
+
+function pickRandom(items) {
+    return items[Math.floor(Math.random() * items.length)];
+}
+
+function padTwoDigits(number) {
+    return String(number).padStart(2, '0');
+}
+
+// A UCI move such as "e7e8q" as board coordinates.
+function parseUCIMove(moveStr) {
+    const fileIndex = letter => letter.charCodeAt(0) - 'a'.charCodeAt(0);
+    const rankToRow = digit => BOARD_SIZE - parseInt(digit, 10);
+    return {
+        fromRow: rankToRow(moveStr[1]),
+        fromCol: fileIndex(moveStr[0]),
+        toRow: rankToRow(moveStr[3]),
+        toCol: fileIndex(moveStr[2]),
+        promotion: moveStr.length > 4 ? moveStr[4].toUpperCase() : 'Q'
     };
-    localStorage.setItem('lokichess_settings', JSON.stringify(settings));
+}
+
+function scrollAILogToBottom() {
+    const aiContainer = byId('ai-log-content');
+    aiContainer.scrollTop = aiContainer.scrollHeight;
+}
+
+// Adds an empty entry to the AI log; the caller fills it and scrolls.
+function createAILogEntry() {
+    const entry = document.createElement('div');
+    entry.className = 'ai-log-entry';
+    byId('ai-log-content').appendChild(entry);
+    return entry;
+}
+
+function addAILogMessage(text, color) {
+    const entry = createAILogEntry();
+    entry.style.color = color;
+    entry.textContent = text;
+    scrollAILogToBottom();
+}
+
+/* =====================================================================
+ * Settings (saved in localStorage)
+ * ===================================================================== */
+
+// Each saved setting: its key in storage, the element it comes from, and
+// what to run after it has been restored.
+const SETTINGS_FIELDS = [
+    { key: 'mode', elementId: 'mode', property: 'value' },
+    { key: 'timeControl', elementId: 'time-control', property: 'value' },
+    { key: 'difficulty', elementId: 'difficulty', property: 'value' },
+    { key: 'theme', elementId: 'theme', property: 'value', onLoad: changeTheme },
+    { key: 'texture', elementId: 'texture', property: 'value', onLoad: changeTexture },
+    { key: 'musicTrack', elementId: 'music-track', property: 'value' },
+    { key: 'particlesToggle', elementId: 'particles-toggle', property: 'checked' },
+    { key: 'thoughtsToggle', elementId: 'thoughts-toggle', property: 'checked' },
+    { key: 'logToggle', elementId: 'log-toggle', property: 'checked' },
+    { key: 'soundToggle', elementId: 'sound-toggle', property: 'checked' },
+    { key: 'musicToggle', elementId: 'music-toggle', property: 'checked' },
+    { key: 'musicVol', elementId: 'music-vol', property: 'value', onLoad: updateMusicVol }
+];
+
+function saveSettings() {
+    const settings = {};
+    for (const field of SETTINGS_FIELDS) {
+        settings[field.key] = byId(field.elementId)[field.property];
+    }
+    localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
 }
 
 function loadSettings() {
-    const saved = localStorage.getItem('lokichess_settings');
+    const saved = localStorage.getItem(SETTINGS_STORAGE_KEY);
     if (!saved) return;
     try {
-        const s = JSON.parse(saved);
-        if (s.mode !== undefined) document.getElementById('mode').value = s.mode;
-        if (s.timeControl !== undefined) document.getElementById('time-control').value = s.timeControl;
-        if (s.difficulty !== undefined) document.getElementById('difficulty').value = s.difficulty;
-        if (s.theme !== undefined) {
-            document.getElementById('theme').value = s.theme;
-            changeTheme(s.theme);
-        }
-        if (s.texture !== undefined) {
-            document.getElementById('texture').value = s.texture;
-            changeTexture(s.texture);
-        }
-        if (s.musicTrack !== undefined) document.getElementById('music-track').value = s.musicTrack;
-        if (s.particlesToggle !== undefined) document.getElementById('particles-toggle').checked = s.particlesToggle;
-        if (s.thoughtsToggle !== undefined) document.getElementById('thoughts-toggle').checked = s.thoughtsToggle;
-        if (s.logToggle !== undefined) document.getElementById('log-toggle').checked = s.logToggle;
-        if (s.soundToggle !== undefined) document.getElementById('sound-toggle').checked = s.soundToggle;
-        if (s.musicToggle !== undefined) document.getElementById('music-toggle').checked = s.musicToggle;
-        if (s.musicVol !== undefined) {
-            document.getElementById('music-vol').value = s.musicVol;
-            updateMusicVol();
+        const settings = JSON.parse(saved);
+        for (const field of SETTINGS_FIELDS) {
+            const value = settings[field.key];
+            if (value === undefined) continue;
+            byId(field.elementId)[field.property] = value;
+            if (field.onLoad) field.onLoad(value);
         }
         toggleSidePanels();
-    } catch(e) { console.warn("Failed to load settings:", e); }
-}
-
-function onSettingChange() {
-    saveSettings();
+    } catch (error) {
+        console.warn("Failed to load settings:", error);
+    }
 }
 
 function getActiveDifficultyName() {
-    if (isDrunkAI) return "Drunk Loki 🍹";
-    const diff = document.getElementById('difficulty').value;
-    if (diff === 'toddler') return "Toddler Loki";
-    if (diff === 'puppy') return "Puppy Loki";
-    if (diff === 'loki') return "Loki";
-    if (diff === 'senior') return "Senior Loki";
-    if (diff === 'gm') return "GM Loki";
-    return "Loki";
+    if (isDrunkAI) return DRUNK_LOKI_NAME;
+    const level = DIFFICULTY_LEVELS[byId('difficulty').value];
+    return level ? level.name : "Loki";
+}
+
+function getActiveDifficultySearch() {
+    return DIFFICULTY_LEVELS[byId('difficulty').value] || DEFAULT_SEARCH;
 }
 
 function onDifficultyChange() {
     if (stockfish && aiReady) {
-        const diff = document.getElementById('difficulty').value;
-        let skillLevel = 20;
-        if (diff === 'toddler') skillLevel = 0;
-        else if (diff === 'puppy') skillLevel = 3;
-        else if (diff === 'loki') skillLevel = 7;
-        else if (diff === 'senior') skillLevel = 12;
-        stockfish.postMessage("setoption name Skill Level value " + skillLevel);
+        stockfish.postMessage("setoption name Skill Level value " + getActiveDifficultySearch().skill);
     }
 }
 
-/* Chess Clock Logic */
+/* =====================================================================
+ * Chess clock
+ * ===================================================================== */
+
+function stopClock() {
+    clearInterval(clockInterval);
+    isClockActive = false;
+}
+
 function initClocks() {
     clearInterval(clockInterval);
     hasFirstMoveBeenMade = false;
-    const tc = document.getElementById('time-control').value;
-    const clockW = document.getElementById('clock-white');
-    const clockB = document.getElementById('clock-black');
+    const timeControl = byId('time-control').value;
+    const clocksVisible = timeControl !== 'none';
 
-    if (tc === 'none') {
-        clockW.style.display = 'none';
-        clockB.style.display = 'none';
+    byId('clock-white').style.display = clocksVisible ? 'flex' : 'none';
+    byId('clock-black').style.display = clocksVisible ? 'flex' : 'none';
+
+    if (!clocksVisible) {
         isClockActive = false;
         return;
     }
 
-    const [secs, inc] = tc.split('|').map(Number);
-    whiteTime = secs;
-    blackTime = secs;
-    clockIncrement = inc;
+    // Time controls are written as "seconds|increment", e.g. "180|2".
+    const [startSeconds, incrementSeconds] = timeControl.split('|').map(Number);
+    whiteTime = startSeconds;
+    blackTime = startSeconds;
+    clockIncrement = incrementSeconds;
     isClockActive = true;
-
-    clockW.style.display = 'flex';
-    clockB.style.display = 'flex';
 
     updateClockUI();
     startClockTimer();
@@ -1136,406 +1283,464 @@ function initClocks() {
 
 function startClockTimer() {
     clearInterval(clockInterval);
-    clockInterval = setInterval(() => {
-        if (!isClockActive || !hasFirstMoveBeenMade) return;
+    clockInterval = setInterval(tickClock, 1000);
+}
 
-        if (turn === 'w') {
-            whiteTime--;
-            if (whiteTime <= 0) {
-                whiteTime = 0;
-                updateClockUI();
-                handleTimeout('w');
-                return;
-            }
-        } else {
-            blackTime--;
-            if (blackTime <= 0) {
-                blackTime = 0;
-                updateClockUI();
-                handleTimeout('b');
-                return;
-            }
-        }
+// Runs once a second and takes a second off the side to move.
+function tickClock() {
+    if (!isClockActive || !hasFirstMoveBeenMade) return;
+
+    if (turn === 'w') whiteTime--;
+    else blackTime--;
+
+    const timeLeft = turn === 'w' ? whiteTime : blackTime;
+    if (timeLeft <= 0) {
+        if (turn === 'w') whiteTime = 0;
+        else blackTime = 0;
         updateClockUI();
-    }, 1000);
+        handleTimeout(turn);
+        return;
+    }
+    updateClockUI();
+}
+
+function addClockIncrement(color) {
+    if (!isClockActive || clockIncrement <= 0) return;
+    if (color === 'w') whiteTime += clockIncrement;
+    else blackTime += clockIncrement;
+    updateClockUI();
 }
 
 function formatTime(seconds) {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    const minutes = Math.floor(seconds / 60);
+    const remainingSeconds = seconds % 60;
+    return `${padTwoDigits(minutes)}:${padTwoDigits(remainingSeconds)}`;
 }
 
 function updateClockUI() {
     if (!isClockActive) return;
 
-    const elW = document.getElementById('time-white');
-    const elB = document.getElementById('time-black');
-    const clockW = document.getElementById('clock-white');
-    const clockB = document.getElementById('clock-black');
-
-    elW.textContent = formatTime(whiteTime);
-    elB.textContent = formatTime(blackTime);
-
-    clockW.classList.toggle('active', turn === 'w' && hasFirstMoveBeenMade);
-    clockB.classList.toggle('active', turn === 'b' && hasFirstMoveBeenMade);
-
-    clockW.classList.toggle('low-time', whiteTime <= 20);
-    clockB.classList.toggle('low-time', blackTime <= 20);
+    const clocks = [
+        { color: 'w', time: whiteTime, timeId: 'time-white', clockId: 'clock-white' },
+        { color: 'b', time: blackTime, timeId: 'time-black', clockId: 'clock-black' }
+    ];
+    for (const clock of clocks) {
+        const clockElement = byId(clock.clockId);
+        byId(clock.timeId).textContent = formatTime(clock.time);
+        clockElement.classList.toggle('active', turn === clock.color && hasFirstMoveBeenMade);
+        clockElement.classList.toggle('low-time', clock.time <= LOW_TIME_WARNING_SECONDS);
+    }
 }
 
 function handleTimeout(losingColor) {
-    setGameResult(losingColor === 'w' ? '0-1' : '1-0', 'time forfeit');
-    clearInterval(clockInterval);
-    isClockActive = false;
+    const winningColor = opponent(losingColor);
+    setGameResult(resultForWinner(winningColor), 'time forfeit');
+    stopClock();
 
-    const winningColor = losingColor === 'w' ? 'Black' : 'White';
-    const isAI = document.getElementById('mode').value === 'ai';
+    byId('info').textContent = `Game Over! ${colorName(winningColor)} won on time!`;
 
-    document.getElementById('info').textContent = `Game Over! ${winningColor} won on time!`;
-
-    if (isAI) {
-        if (losingColor === 'b') triggerGameOver(true, "Timeout! You won on time!");
-        else triggerGameOver(false, "Timeout! Loki won on time!");
+    if (!isAIMode()) {
+        triggerGameOver(true, `${colorName(winningColor)} won on time!`);
+    } else if (losingColor === 'b') {
+        triggerGameOver(true, "Timeout! You won on time!");
     } else {
-        triggerGameOver(true, `${winningColor} won on time!`);
+        triggerGameOver(false, "Timeout! Loki won on time!");
     }
 }
 
-/* Background Particle System */
-let particleParticles = [];
+/* =====================================================================
+ * Background particles
+ * ===================================================================== */
+
+const PARTICLE_COUNT = 40;
+// Particles that leave the screen by this many pixels reappear on the other side.
+const PARTICLE_WRAP_MARGIN = 10;
+let backgroundParticles = [];
 let particleAnimFrame = null;
 
-function initParticles() {
-    const canvas = document.getElementById('bg-particles-canvas');
+function resizeParticleCanvas() {
+    const canvas = byId('bg-particles-canvas');
+    if (!canvas) return;
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
-    
-    particleParticles = [];
-    for (let i = 0; i < 40; i++) {
-        particleParticles.push({
-            x: Math.random() * canvas.width,
-            y: Math.random() * canvas.height,
-            radius: Math.random() * 3 + 1,
-            speedY: - (Math.random() * 0.5 + 0.2),
-            speedX: (Math.random() - 0.5) * 0.3,
-            colorType: Math.random() > 0.5 ? 1 : 2
-        });
-    }
-    
+}
+
+function createParticle(canvas) {
+    return {
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        radius: Math.random() * 3 + 1,
+        speedY: -(Math.random() * 0.5 + 0.2),   // always drifts upwards
+        speedX: (Math.random() - 0.5) * 0.3,
+        colorType: Math.random() > 0.5 ? 1 : 2
+    };
+}
+
+function initParticles() {
+    resizeParticleCanvas();
+    const canvas = byId('bg-particles-canvas');
+    backgroundParticles = Array.from({ length: PARTICLE_COUNT }, () => createParticle(canvas));
     if (!particleAnimFrame) animateParticles();
 }
 
-function animateParticles() {
-    const canvas = document.getElementById('bg-particles-canvas');
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    
-    if (!document.getElementById('particles-toggle').checked) {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        particleAnimFrame = requestAnimationFrame(animateParticles);
-        return;
-    }
+function moveParticle(particle, canvas) {
+    particle.y += particle.speedY;
+    particle.x += particle.speedX;
 
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    
+    if (particle.y < -PARTICLE_WRAP_MARGIN) particle.y = canvas.height + PARTICLE_WRAP_MARGIN;
+    if (particle.x < -PARTICLE_WRAP_MARGIN) particle.x = canvas.width + PARTICLE_WRAP_MARGIN;
+    if (particle.x > canvas.width + PARTICLE_WRAP_MARGIN) particle.x = -PARTICLE_WRAP_MARGIN;
+}
+
+function drawParticles(canvas, context) {
+    // The colours come from the active theme.
     const style = getComputedStyle(document.body);
     const color1 = style.getPropertyValue('--particle-color-1').trim() || 'rgba(255,255,255,0.3)';
     const color2 = style.getPropertyValue('--particle-color-2').trim() || 'rgba(255,255,255,0.2)';
 
-    particleParticles.forEach(p => {
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-        ctx.fillStyle = p.colorType === 1 ? color1 : color2;
-        ctx.fill();
+    for (const particle of backgroundParticles) {
+        context.beginPath();
+        context.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
+        context.fillStyle = particle.colorType === 1 ? color1 : color2;
+        context.fill();
+        moveParticle(particle, canvas);
+    }
+}
 
-        p.y += p.speedY;
-        p.x += p.speedX;
+// Keeps running while particles are switched off, so they reappear as soon as they are switched on.
+function animateParticles() {
+    const canvas = byId('bg-particles-canvas');
+    if (!canvas) return;
+    const context = canvas.getContext('2d');
 
-        if (p.y < -10) p.y = canvas.height + 10;
-        if (p.x < -10) p.x = canvas.width + 10;
-        if (p.x > canvas.width + 10) p.x = -10;
-    });
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    if (byId('particles-toggle').checked) drawParticles(canvas, context);
 
     particleAnimFrame = requestAnimationFrame(animateParticles);
 }
 
-window.addEventListener('resize', () => {
-    const canvas = document.getElementById('bg-particles-canvas');
-    if (canvas) {
-        canvas.width = window.innerWidth;
-        canvas.height = window.innerHeight;
-    }
-});
+window.addEventListener('resize', resizeParticleCanvas);
 
-function toggleParticles() {}
+/* =====================================================================
+ * Sound effects (synthesized with Web Audio)
+ * ===================================================================== */
 
-/* Web Audio Synthesizer */
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-function playSound(type) {
-    if (!document.getElementById('sound-toggle').checked) return;
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-    
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    
-    const now = audioCtx.currentTime;
 
-    if (type === 'move') {
-        osc.frequency.setValueAtTime(300, now);
-        osc.frequency.exponentialRampToValueAtTime(150, now + 0.08);
-        gain.gain.setValueAtTime(0.3, now); gain.gain.linearRampToValueAtTime(0.01, now + 0.08);
-        osc.start(now); osc.stop(now + 0.08);
-    } else if (type === 'capture') {
-        osc.frequency.setValueAtTime(600, now);
-        osc.frequency.exponentialRampToValueAtTime(200, now + 0.12);
-        gain.gain.setValueAtTime(0.4, now); gain.gain.linearRampToValueAtTime(0.01, now + 0.12);
-        osc.start(now); osc.stop(now + 0.12);
-    } else if (type === 'check') {
-        osc.frequency.setValueAtTime(800, now); osc.frequency.setValueAtTime(600, now + 0.1);
-        gain.gain.setValueAtTime(0.3, now); gain.gain.linearRampToValueAtTime(0.01, now + 0.25);
-        osc.start(now); osc.stop(now + 0.25);
-    } else if (type === 'gunshot') {
-        const bufferSize = audioCtx.sampleRate * 0.15;
-        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) { data[i] = Math.random() * 2 - 1; }
-        
-        const noise = audioCtx.createBufferSource();
-        noise.buffer = buffer;
-        const filter = audioCtx.createBiquadFilter();
-        filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(1200, now);
-        filter.frequency.exponentialRampToValueAtTime(50, now + 0.15);
-        
-        gain.gain.setValueAtTime(0.8, now);
-        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
-        
-        noise.connect(filter); filter.connect(gain);
-        noise.start(now); noise.stop(now + 0.15);
-    } else if (type === 'victory') {
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(440, now);
-        osc.frequency.setValueAtTime(554.37, now + 0.1);
-        osc.frequency.setValueAtTime(659.25, now + 0.2);
-        osc.frequency.setValueAtTime(880, now + 0.3);
-        gain.gain.setValueAtTime(0.3, now);
-        gain.gain.linearRampToValueAtTime(0.01, now + 0.6);
-        osc.start(now); osc.stop(now + 0.6);
-    } else if (type === 'defeat') {
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(300, now);
-        osc.frequency.linearRampToValueAtTime(100, now + 0.5);
-        gain.gain.setValueAtTime(0.3, now);
-        gain.gain.linearRampToValueAtTime(0.01, now + 0.5);
-        osc.start(now); osc.stop(now + 0.5);
-    } else if (type === 'switcharoo') {
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(300, now);
-        osc.frequency.exponentialRampToValueAtTime(900, now + 0.15);
-        osc.frequency.exponentialRampToValueAtTime(400, now + 0.3);
-        gain.gain.setValueAtTime(0.3, now);
-        gain.gain.linearRampToValueAtTime(0.01, now + 0.3);
-        osc.start(now); osc.stop(now + 0.3);
-    } else if (type === 'drink') {
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(220, now);
-        osc.frequency.setValueAtTime(330, now + 0.08);
-        gain.gain.setValueAtTime(0.3, now);
-        gain.gain.linearRampToValueAtTime(0.01, now + 0.2);
-        osc.start(now); osc.stop(now + 0.2);
+// Tone sound effects. Times are in seconds from the start of the sound; each
+// pitch step either jumps to a frequency ('set') or glides to it ('exponential',
+// 'linear'). The volume always fades out linearly over the whole duration.
+const TONE_EFFECTS = {
+    move: {
+        waveform: 'sine', volume: 0.3, duration: 0.08,
+        pitch: [{ at: 0, frequency: 300, glide: 'set' }, { at: 0.08, frequency: 150, glide: 'exponential' }]
+    },
+    capture: {
+        waveform: 'sine', volume: 0.4, duration: 0.12,
+        pitch: [{ at: 0, frequency: 600, glide: 'set' }, { at: 0.12, frequency: 200, glide: 'exponential' }]
+    },
+    check: {
+        waveform: 'sine', volume: 0.3, duration: 0.25,
+        pitch: [{ at: 0, frequency: 800, glide: 'set' }, { at: 0.1, frequency: 600, glide: 'set' }]
+    },
+    // A rising A major arpeggio: A4, C#5, E5, A5.
+    victory: {
+        waveform: 'triangle', volume: 0.3, duration: 0.6,
+        pitch: [
+            { at: 0, frequency: 440, glide: 'set' },
+            { at: 0.1, frequency: 554.37, glide: 'set' },
+            { at: 0.2, frequency: 659.25, glide: 'set' },
+            { at: 0.3, frequency: 880, glide: 'set' }
+        ]
+    },
+    defeat: {
+        waveform: 'sawtooth', volume: 0.3, duration: 0.5,
+        pitch: [{ at: 0, frequency: 300, glide: 'set' }, { at: 0.5, frequency: 100, glide: 'linear' }]
+    },
+    switcharoo: {
+        waveform: 'sine', volume: 0.3, duration: 0.3,
+        pitch: [
+            { at: 0, frequency: 300, glide: 'set' },
+            { at: 0.15, frequency: 900, glide: 'exponential' },
+            { at: 0.3, frequency: 400, glide: 'exponential' }
+        ]
+    },
+    drink: {
+        waveform: 'sine', volume: 0.3, duration: 0.2,
+        pitch: [{ at: 0, frequency: 220, glide: 'set' }, { at: 0.08, frequency: 330, glide: 'set' }]
     }
+};
+
+// Near-silent end volume: an exponential ramp cannot reach zero.
+const FADE_OUT_VOLUME = 0.01;
+
+function playTone(effect, startTime) {
+    const oscillator = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    oscillator.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    oscillator.type = effect.waveform;
+    for (const step of effect.pitch) {
+        const time = startTime + step.at;
+        if (step.glide === 'exponential') oscillator.frequency.exponentialRampToValueAtTime(step.frequency, time);
+        else if (step.glide === 'linear') oscillator.frequency.linearRampToValueAtTime(step.frequency, time);
+        else oscillator.frequency.setValueAtTime(step.frequency, time);
+    }
+
+    gain.gain.setValueAtTime(effect.volume, startTime);
+    gain.gain.linearRampToValueAtTime(FADE_OUT_VOLUME, startTime + effect.duration);
+
+    oscillator.start(startTime);
+    oscillator.stop(startTime + effect.duration);
 }
 
-function changeTheme(themeName) { document.body.className = themeName; }
+// White noise through a closing low-pass filter.
+function playGunshot(startTime) {
+    const duration = 0.15;
+    const sampleCount = audioCtx.sampleRate * duration;
+    const buffer = audioCtx.createBuffer(1, sampleCount, audioCtx.sampleRate);
+    const samples = buffer.getChannelData(0);
+    for (let i = 0; i < sampleCount; i++) {
+        samples[i] = Math.random() * 2 - 1;
+    }
+
+    const noise = audioCtx.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1200, startTime);
+    filter.frequency.exponentialRampToValueAtTime(50, startTime + duration);
+
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(0.8, startTime);
+    gain.gain.exponentialRampToValueAtTime(FADE_OUT_VOLUME, startTime + duration);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(audioCtx.destination);
+    noise.start(startTime);
+    noise.stop(startTime + duration);
+}
+
+function playSound(type) {
+    if (!byId('sound-toggle').checked) return;
+    // Browsers keep audio suspended until the user has interacted with the page.
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+    const now = audioCtx.currentTime;
+    if (type === 'gunshot') playGunshot(now);
+    else if (TONE_EFFECTS[type]) playTone(TONE_EFFECTS[type], now);
+}
+
+/* =====================================================================
+ * Themes and music
+ * ===================================================================== */
+
+function changeTheme(themeName) {
+    document.body.className = themeName;
+}
 
 function changeTexture(textureName) {
-    const boardEl = document.getElementById('board');
-    boardEl.className = textureName;
+    byId('board').className = textureName;
 }
 
-/* Music Track Change & Shuffle Management without Consecutive Repeats */
+function playBackgroundMusic() {
+    if (!byId('music-toggle').checked) return;
+    byId('bg-music').play().catch(error => console.warn("Music could not be played:", error));
+}
+
 function changeMusicTrack(trackFile) {
-    const bgMusic = document.getElementById('bg-music');
     if (trackFile === 'shuffle') {
         playRandomTrack();
-    } else {
-        bgMusic.loop = true;
-        bgMusic.src = trackFile;
-        lastPlayedTrack = trackFile;
-        if (document.getElementById('music-toggle').checked) {
-            bgMusic.play().catch(e => console.warn("Music track load error:", e));
-        }
+        return;
     }
+    // The value comes from the page (and from localStorage through the settings),
+    // so only a file from our own track list is ever used as the audio source.
+    const knownTrack = MUSIC_TRACKS.find(track => track === trackFile);
+    if (!knownTrack) {
+        console.warn("Unknown music track:", trackFile);
+        return;
+    }
+    const bgMusic = byId('bg-music');
+    bgMusic.loop = true;
+    bgMusic.src = knownTrack;
+    lastPlayedTrack = knownTrack;
+    playBackgroundMusic();
 }
 
+// Shuffle never plays the same track twice in a row.
 function playRandomTrack() {
-    const bgMusic = document.getElementById('bg-music');
+    const bgMusic = byId('bg-music');
     bgMusic.loop = false;
-    const tracks = [
-        'chess_music/music1.mp3', 
-        'chess_music/music2.mp3', 
-        'chess_music/music3.mp3', 
-        'chess_music/music4.mp3', 
-        'chess_music/music5.mp3',
-		'chess_music/music6.mp3',
-		'chess_music/music7.mp3',
-		'chess_music/music8.mp3'
-    ];
-    
-    let availableTracks = tracks.filter(t => t !== lastPlayedTrack);
-    if (availableTracks.length === 0) availableTracks = tracks;
-    
-    const randomTrack = availableTracks[Math.floor(Math.random() * availableTracks.length)];
+
+    const otherTracks = MUSIC_TRACKS.filter(track => track !== lastPlayedTrack);
+    const randomTrack = pickRandom(otherTracks.length > 0 ? otherTracks : MUSIC_TRACKS);
     lastPlayedTrack = randomTrack;
     bgMusic.src = randomTrack;
-    
-    if (document.getElementById('music-toggle').checked) {
-        bgMusic.play().catch(e => console.warn("Shuffle track play error:", e));
-    }
+    playBackgroundMusic();
 }
 
 function handleMusicEnded() {
-    if (document.getElementById('music-track').value === 'shuffle') {
+    if (byId('music-track').value === 'shuffle') playRandomTrack();
+}
+
+// Browsers block audio until the first click or tap.
+document.addEventListener('click', startMusicFirstTime, { once: true });
+document.addEventListener('touchstart', startMusicFirstTime, { once: true });
+
+function startMusicFirstTime() {
+    if (!musicStarted && byId('music-toggle').checked) toggleMusic();
+}
+
+function toggleMusic() {
+    const bgMusic = byId('bg-music');
+    if (!byId('music-toggle').checked) {
+        bgMusic.pause();
+        return;
+    }
+
+    bgMusic.volume = byId('music-vol').value;
+    if (byId('music-track').value === 'shuffle' || !bgMusic.src) {
         playRandomTrack();
+    } else {
+        bgMusic.loop = true;
+        bgMusic.play()
+            .then(() => { musicStarted = true; })
+            .catch(error => console.warn("Music could not be played:", error));
     }
 }
 
+function updateMusicVol() {
+    byId('bg-music').volume = byId('music-vol').value;
+}
+
+/* =====================================================================
+ * Speech bubble and openings
+ * ===================================================================== */
+
 function showSpeechBubble(text) {
-    const bubble = document.getElementById('speech-bubble');
+    const bubble = byId('speech-bubble');
     bubble.textContent = text;
     bubble.style.display = 'block';
-    
-    if (speechBubbleTimer) clearTimeout(speechBubbleTimer);
+
+    clearTimeout(speechBubbleTimer);
     speechBubbleTimer = setTimeout(() => {
         bubble.style.display = 'none';
-    }, 5000);
+    }, SPEECH_BUBBLE_DURATION_MS);
 }
 
 // Longest line in the opening library, in plies
 const MAX_OPENING_PLIES = typeof CHESS_OPENINGS === 'undefined' ? 0 :
-    Math.max(0, ...Object.keys(CHESS_OPENINGS).map(k => k.split(' ').length));
+    Math.max(0, ...Object.keys(CHESS_OPENINGS).map(moves => moves.split(' ').length));
+
+// The opening with the longest move sequence that the game starts with, matched on whole moves.
+function findOpening(gameMoves) {
+    let bestText = null;
+    let bestLength = 0;
+    for (const [moves, text] of Object.entries(CHESS_OPENINGS)) {
+        const gameFollowsLine = gameMoves === moves || gameMoves.startsWith(moves + ' ');
+        if (gameFollowsLine && moves.length > bestLength) {
+            bestText = text;
+            bestLength = moves.length;
+        }
+    }
+    return bestText;
+}
+
+function addOpeningToAILog(openingText) {
+    const entry = createAILogEntry();
+    entry.style.borderLeft = '3px solid #00f2fe';
+    entry.style.paddingLeft = '6px';
+    entry.style.background = 'rgba(0, 242, 254, 0.08)';
+    entry.innerHTML = `<div style="color:#00f2fe; font-weight:bold;">Loki identified an opening:</div>` +
+        `<div style="color:#ddd; margin-top:2px;">${textToHTMLLines(openingText)}</div>`;
+    scrollAILogToBottom();
+}
 
 function checkAndAnnounceOpening() {
     if (typeof CHESS_OPENINGS === 'undefined') return;
-
     if (moveHistory.length > MAX_OPENING_PLIES) return;
 
-    const pgnString = moveHistory.join(' ');
-    let detectedOpening = null;
-    let maxMatchLen = 0;
+    const opening = findOpening(moveHistory.join(' '));
+    if (!opening || opening === lastAnnouncedOpening) return;
 
-    for (const [moves, name] of Object.entries(CHESS_OPENINGS)) {
-        const matches = pgnString === moves || pgnString.startsWith(moves + ' ');
-        if (matches && moves.length > maxMatchLen) {
-            detectedOpening = name;
-            maxMatchLen = moves.length;
-        }
-    }
+    lastAnnouncedOpening = opening;
+    showSpeechBubble(opening.replace(EMOJI_PATTERN, '').trim());
 
-    if (detectedOpening && detectedOpening !== lastAnnouncedOpening) {
-        lastAnnouncedOpening = detectedOpening;
+    openingHistoryMap[moveHistory.length - 1] = opening;
+    rebuildMoveLogUI();
+    addOpeningToAILog(opening);
+}
 
-        const cleanOpeningText = detectedOpening.replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, '').trim();
+/* =====================================================================
+ * Menus and panels
+ * ===================================================================== */
 
-        showSpeechBubble(cleanOpeningText);
+function closeExtraMenu() {
+    byId('extra-panel').classList.remove('open');
+}
 
-        openingHistoryMap[moveHistory.length - 1] = detectedOpening;
-        rebuildMoveLogUI();
-
-        const aiContainer = document.getElementById('ai-log-content');
-        const entry = document.createElement('div');
-        entry.className = 'ai-log-entry';
-        entry.style.borderLeft = '3px solid #00f2fe';
-        entry.style.paddingLeft = '6px';
-        entry.style.background = 'rgba(0, 242, 254, 0.08)';
-        entry.innerHTML = `<div style="color:#00f2fe; font-weight:bold;">Loki identified an opening:</div><div style="color:#ddd; margin-top:2px;">${detectedOpening.replace(/\n/g, '<br>')}</div>`;
-        aiContainer.appendChild(entry);
-        aiContainer.scrollTop = aiContainer.scrollHeight;
-    }
+function closeSettings() {
+    byId('settings-panel').classList.remove('open');
+    byId('settings-btn').classList.remove('active-btn');
 }
 
 function toggleAllUIControls() {
     isUIHidden = !isUIHidden;
-    const controlsBar = document.getElementById('controls-bar');
-    const toggleBtn = document.getElementById('toggle-ui-btn');
-    
+    byId('controls-bar').style.display = isUIHidden ? 'none' : 'flex';
+    byId('toggle-ui-btn').textContent = isUIHidden ? '🔽' : '🔼';
     if (isUIHidden) {
-        controlsBar.style.display = 'none';
-        document.getElementById('extra-panel').classList.remove('open');
-        document.getElementById('settings-panel').classList.remove('open');
-        document.getElementById('settings-btn').classList.remove('active-btn');
-        toggleBtn.textContent = '🔽';
-    } else {
-        controlsBar.style.display = 'flex';
-        toggleBtn.textContent = '🔼';
+        closeExtraMenu();
+        closeSettings();
     }
 }
 
-function openCreditsModal() { document.getElementById('credits-modal').style.display = 'flex'; }
-function closeCreditsModal() { document.getElementById('credits-modal').style.display = 'none'; }
+function openCreditsModal() {
+    showModal('credits-modal');
+}
+
+function closeCreditsModal() {
+    hideModal('credits-modal');
+}
 
 function toggleSidePanels() {
-    const showThoughts = document.getElementById('thoughts-toggle').checked;
-    const showLog = document.getElementById('log-toggle').checked;
-    document.getElementById('ai-panel').style.display = showThoughts ? 'flex' : 'none';
-    document.getElementById('move-panel').style.display = showLog ? 'flex' : 'none';
-    document.getElementById('side-panel').style.display = (showThoughts || showLog) ? 'flex' : 'none';
+    const showThoughts = byId('thoughts-toggle').checked;
+    const showLog = byId('log-toggle').checked;
+    byId('ai-panel').style.display = showThoughts ? 'flex' : 'none';
+    byId('move-panel').style.display = showLog ? 'flex' : 'none';
+    byId('side-panel').style.display = (showThoughts || showLog) ? 'flex' : 'none';
 }
-
-function toggleMusic() {
-    const bgMusic = document.getElementById('bg-music');
-    if (document.getElementById('music-toggle').checked) {
-        bgMusic.volume = document.getElementById('music-vol').value;
-        if (document.getElementById('music-track').value === 'shuffle' || !bgMusic.src) {
-            playRandomTrack();
-        } else {
-            bgMusic.loop = true;
-            bgMusic.play().then(() => { musicStarted = true; }).catch(e => console.warn("Music play error:", e));
-        }
-    } else bgMusic.pause();
-}
-
-function updateMusicVol() { document.getElementById('bg-music').volume = document.getElementById('music-vol').value; }
 
 function toggleSettings() {
-    document.getElementById('extra-panel').classList.remove('open');
-    const settingsPanel = document.getElementById('settings-panel');
-    const settingsBtn = document.getElementById('settings-btn');
-    
-    settingsPanel.classList.toggle('open');
-    if (settingsPanel.classList.contains('open')) {
-        settingsBtn.classList.add('active-btn');
-    } else {
-        settingsBtn.classList.remove('active-btn');
-    }
+    closeExtraMenu();
+    const isOpen = byId('settings-panel').classList.toggle('open');
+    byId('settings-btn').classList.toggle('active-btn', isOpen);
 }
 
 function toggleExtraMenu() {
-    document.getElementById('settings-panel').classList.remove('open');
-    document.getElementById('settings-btn').classList.remove('active-btn');
-    document.getElementById('extra-panel').classList.toggle('open');
+    closeSettings();
+    byId('extra-panel').classList.toggle('open');
 }
 
+/* =====================================================================
+ * Extras: Drunk Loki, Switcharoo and Revolver
+ * ===================================================================== */
+
+const EXTRAS_LOG_COLOR = '#e67e22';
+const REVOLVER_LOG_COLOR = '#e74c3c';
+
 function offerDrink() {
-    document.getElementById('extra-panel').classList.remove('open');
+    closeExtraMenu();
     isDrunkAI = true;
     playSound('drink');
-    document.getElementById('info').textContent = `Turn: ${turn === 'w' ? 'White' : 'Black'} (Loki is drunk 🍹)`;
-
-    const aiContainer = document.getElementById('ai-log-content');
-    const p = document.createElement('div');
-    p.className = 'ai-log-entry';
-    p.style.color = '#e67e22';
-    p.textContent = "🍹 You offered Loki a drink! (Loki is drunk)";
-    aiContainer.appendChild(p);
-    aiContainer.scrollTop = aiContainer.scrollHeight;
+    byId('info').textContent = `Turn: ${colorName(turn)} (Loki is drunk 🍹)`;
+    addAILogMessage("🍹 You offered Loki a drink! (Loki is drunk)", EXTRAS_LOG_COLOR);
 }
 
 function activateSwitcharoo() {
-    document.getElementById('extra-panel').classList.remove('open');
+    closeExtraMenu();
     isSwitcharooActive = true;
     isRevolverActive = false;
     switcharooFirstPiece = null;
@@ -1544,7 +1749,7 @@ function activateSwitcharoo() {
 }
 
 function activateRevolver() {
-    document.getElementById('extra-panel').classList.remove('open');
+    closeExtraMenu();
     isRevolverActive = true;
     isSwitcharooActive = false;
     document.body.classList.add('revolver-mode');
@@ -1558,173 +1763,123 @@ function clearExtraModes() {
     document.body.classList.remove('switcharoo-mode', 'revolver-mode');
 }
 
-function executeSwitcharoo(r1, c1, r2, c2) {
-    saveGameState();
-    playSound('switcharoo');
-    const temp = boardState[r1][c1];
-    boardState[r1][c1] = boardState[r2][c2];
-    boardState[r2][c2] = temp;
-    extrasLog.push({ ply: moveHistory.length, text: `Switcharoo: ${toAlgebraic(r1, c1)} and ${toAlgebraic(r2, c2)} swapped` });
-    
-    const aiContainer = document.getElementById('ai-log-content');
-    const p = document.createElement('div');
-    p.className = 'ai-log-entry';
-    p.style.color = '#e67e22';
-    p.textContent = `🔄 Switcharoo! ${toAlgebraic(r1, c1)} swapped with ${toAlgebraic(r2, c2)}`;
-    aiContainer.appendChild(p);
-    aiContainer.scrollTop = aiContainer.scrollHeight;
-    
+// Redraw after an extra has changed the board outside the normal move flow.
+function finishExtraAction() {
     updateScoreDisplay();
     clearExtraModes();
     drawBoard();
 }
 
-function requestReset() { document.getElementById('confirm-modal').style.display = 'flex'; }
+function executeSwitcharoo(row1, col1, row2, col2) {
+    saveGameState();
+    playSound('switcharoo');
+
+    const firstPiece = boardState[row1][col1];
+    boardState[row1][col1] = boardState[row2][col2];
+    boardState[row2][col2] = firstPiece;
+
+    const square1 = toAlgebraic(row1, col1);
+    const square2 = toAlgebraic(row2, col2);
+    extrasLog.push({ ply: moveHistory.length, text: `Switcharoo: ${square1} and ${square2} swapped` });
+    addAILogMessage(`🔄 Switcharoo! ${square1} swapped with ${square2}`, EXTRAS_LOG_COLOR);
+
+    finishExtraAction();
+}
+
+// Switcharoo by tapping: the first tap picks a piece, the second swaps it.
+function handleSwitcharooClick(row, col) {
+    if (!switcharooFirstPiece) {
+        if (boardState[row][col]) {
+            switcharooFirstPiece = [row, col];
+            drawBoard();
+        }
+        return;
+    }
+
+    const [firstRow, firstCol] = switcharooFirstPiece;
+    if (firstRow !== row || firstCol !== col) {
+        executeSwitcharoo(firstRow, firstCol, row, col);
+    } else {
+        switcharooFirstPiece = null;
+        drawBoard();
+    }
+}
+
+// Sends the piece flying off the board; the CSS class animates the transform.
+function animateShotPiece(row, col) {
+    const pieceElement = document.querySelector(`.piece[data-r="${row}"][data-c="${col}"]`);
+    if (!pieceElement) return;
+
+    const flyX = (Math.random() - 0.5) * 600;
+    const flyY = -500;
+    const rotation = (Math.random() - 0.5) * 1080;
+    pieceElement.classList.add('shot-fly');
+    pieceElement.style.transform = `translate(${flyX}px, ${flyY}px) rotate(${rotation}deg)`;
+}
+
+function removeShotPiece(row, col, piece) {
+    boardState[row][col] = '';
+    const square = toAlgebraic(row, col);
+    extrasLog.push({ ply: moveHistory.length, text: `Revolver: ${PIECE_NAMES[piece[1]]} on ${square} shot` });
+    addAILogMessage(`BANG! ${piece} at ${square} was eliminated!`, REVOLVER_LOG_COLOR);
+
+    const isKing = piece[1] === 'K';
+    if (isKing) setGameResult(resultForWinner(opponent(piece[0])), 'king shot with the Revolver');
+
+    finishExtraAction();
+
+    if (isKing && piece[0] === turn) {
+        triggerGameOver(false, "You shot your own King! Better luck next time!");
+    } else if (isKing) {
+        triggerGameOver(true, "Target King eliminated! Instant Victory!");
+    }
+}
+
+function fireRevolver(row, col) {
+    const piece = boardState[row][col];
+    if (!piece) return;
+
+    saveGameState();
+    playSound('gunshot');
+    animateShotPiece(row, col);
+    setTimeout(() => removeShotPiece(row, col, piece), REVOLVER_SHOT_DURATION_MS);
+}
+
+/* =====================================================================
+ * New game, autoplay and confirmations
+ * ===================================================================== */
+
+function requestReset() {
+    showModal('confirm-modal');
+}
 
 function confirmReset(shouldReset) {
-    document.getElementById('confirm-modal').style.display = 'none';
+    hideModal('confirm-modal');
     if (shouldReset) resetGame();
 }
 
+function setAutoplayButton(active) {
+    const autoplayButton = byId('autoplay-btn');
+    autoplayButton.classList.toggle('active-autoplay', active);
+    autoplayButton.textContent = active ? "⏹️" : "▶️";
+}
+
 function requestAutoplay() {
-    if (isAutoplayActive) {
-        stopAutoplay();
-    } else {
-        document.getElementById('autoplay-confirm-modal').style.display = 'flex';
-    }
+    if (isAutoplayActive) stopAutoplay();
+    else showModal('autoplay-confirm-modal');
 }
 
 function confirmAutoplay(shouldStart) {
-    document.getElementById('autoplay-confirm-modal').style.display = 'none';
-    if (shouldStart) {
-        isAutoplayActive = true;
-        document.getElementById('autoplay-btn').classList.add('active-autoplay');
-        document.getElementById('autoplay-btn').textContent = "⏹️";
-        triggerAIMove(turn === 'w');
-    }
+    hideModal('autoplay-confirm-modal');
+    if (!shouldStart) return;
+    isAutoplayActive = true;
+    setAutoplayButton(true);
+    triggerAIMove(turn === 'w');
 }
 
 function stopAutoplay() {
     isAutoplayActive = false;
-    document.getElementById('autoplay-btn').classList.remove('active-autoplay');
-    document.getElementById('autoplay-btn').textContent = "▶️";
-}
-
-function generateMoveReason(moveStr, prefix = "Loki") {
-    const fc = moveStr.charCodeAt(0) - 97, fr = 8 - parseInt(moveStr[1]);
-    const tc = moveStr.charCodeAt(2) - 97, tr = 8 - parseInt(moveStr[3]);
-    const piece = boardState[fr][fc];
-    const targetPiece = boardState[tr][tc];
-
-    const pName = PIECE_NAMES[piece ? piece[1] : 'P'] || 'Piece';
-    const dest = toAlgebraic(tr, tc);
-
-    if (targetPiece) {
-        const tName = PIECE_NAMES[targetPiece[1]] || 'piece';
-        return `${prefix} advises capturing opponent's ${tName} at ${dest} for a material gain!`;
-    }
-    if ((tr === 3 || tr === 4) && (tc === 3 || tc === 4)) {
-        return `${prefix} advises moving ${pName} to ${dest} to claim strong central control!`;
-    }
-    if (piece && piece[1] === 'K' && Math.abs(tc - fc) === 2) {
-        return `${prefix} advises castling the King for safety and activating the Rook!`;
-    }
-    if (piece && piece[1] === 'N') {
-        return `${prefix} advises developing Knight to ${dest} for active piece placement!`;
-    }
-    if (piece && piece[1] === 'B') {
-        return `${prefix} advises deploying Bishop to ${dest} controlling key diagonals!`;
-    }
-    return `${prefix} advises moving ${pName} to ${dest} to optimize positional pressure!`;
-}
-
-function initStockfish() {
-    try {
-        // Stockfish 19 (lite, single-threaded WASM), served from this repository.
-        // Needs no cross-origin isolation headers, so it works on GitHub Pages.
-        stockfish = new Worker('engine/stockfish-19-lite-single.js');
-        stockfish.onerror = function(err) {
-            console.warn("Engine failed to start, using random fallback moves:", err.message || err);
-            stockfish = null;
-            aiReady = false;
-        };
-        stockfish.onmessage = function(event) {
-            const line = typeof event === 'object' ? event.data : event;
-            if (line === 'readyok' || line === 'uciok') aiReady = true;
-            
-            if (line.startsWith('info depth')) {
-                const scoreMatch = line.match(/score cp (-?\d+)/);
-                const mateMatch = line.match(/score mate (-?\d+)/);
-                const pvMatch = line.match(/ pv (.*)/);
-
-                let evalScoreStr = "";
-                let humanEval = "";
-
-                if (isDrunkAI) {
-                    evalScoreStr = "🍹 Drunk Eval";
-                    humanEval = "Loki is dizzy from the drink and plays randomly!";
-                } else if (mateMatch) {
-                    let m = parseInt(mateMatch[1]);
-                    if (turn === 'b') m = -m;
-                    evalScoreStr = `Mate in ${Math.abs(m)}`;
-                    humanEval = m > 0 ? "White has forced Checkmate!" : "Black has forced Checkmate!";
-                } else if (scoreMatch) {
-                    let cp = parseInt(scoreMatch[1]);
-                    if (turn === 'b') cp = -cp;
-                    
-                    let pawnVal = (cp / 100).toFixed(2);
-                    evalScoreStr = (cp >= 0 ? "+" : "") + pawnVal;
-
-                    if (cp > 400) humanEval = "White has a decisive winning advantage.";
-                    else if (cp > 150) humanEval = "White has a strong tactical advantage.";
-                    else if (cp > 40) humanEval = "White is slightly better.";
-                    else if (cp < -400) humanEval = "Black has a decisive winning advantage.";
-                    else if (cp < -150) humanEval = "Black has a strong tactical advantage.";
-                    else if (cp < -40) humanEval = "Black is slightly better.";
-                    else humanEval = "Position is evenly balanced.";
-                }
-
-                let pvLine = "";
-                if (pvMatch && pvMatch[1]) {
-                    const moves = pvMatch[1].split(' ').slice(0, 4).join(' ');
-                    pvLine = `Best line: ${moves}...`;
-                }
-
-                currentTurnAIAnalysis = {
-                    score: evalScoreStr,
-                    desc: humanEval,
-                    pv: pvLine
-                };
-
-                if (isAIThinking && !isHintRequest) updateAILogDisplay();
-            }
-            
-            if (line.startsWith('bestmove')) {
-                const moveStr = line.split(' ')[1];
-                isAIThinking = false;
-                
-                if (isHintRequest) {
-                    isHintRequest = false;
-                    
-                    const hintBtn = document.getElementById('hint-btn');
-                    hintBtn.classList.remove('active-hint');
-                    hintBtn.innerHTML = "💡";
-
-                    showHintMove(moveStr);
-                } else {
-                    if (isAutoplayActive && turn === 'w') {
-                        const reason = generateMoveReason(moveStr, "Loki");
-                        showSpeechBubble(reason);
-                    }
-
-                    appendAIFinalMove(moveStr);
-                    if (moveStr) animateAIMove(moveStr);
-                }
-            }
-        };
-        stockfish.postMessage("uci");
-        stockfish.postMessage("isready");
-    } catch(e) { console.warn("Engine worker could not be created:", e); stockfish = null; }
+    setAutoplayButton(false);
 }
 
 function resetGame() {
@@ -1733,27 +1888,14 @@ function resetGame() {
     isDrunkAI = false;
     lastAnnouncedOpening = "";
     openingHistoryMap = {};
-    document.getElementById('settings-btn').classList.remove('active-btn');
-    document.getElementById('gameover-modal').style.display = 'none';
-    
-    const hintBtn = document.getElementById('hint-btn');
-    if (hintBtn) {
-        hintBtn.classList.remove('active-hint');
-        hintBtn.innerHTML = "💡";
-    }
+    byId('settings-btn').classList.remove('active-btn');
+    hideModal('gameover-modal');
+    setHintButtonBusy(false);
 
-    boardState = [
-        ['bR','bN','bB','bQ','bK','bB','bN','bR'],
-        ['bP','bP','bP','bP','bP','bP','bP','bP'],
-        ['','','','','','','',''],
-        ['','','','','','','',''],
-        ['','','','','','','',''],
-        ['','','','','','','',''],
-        ['wP','wP','wP','wP','wP','wP','wP','wP'],
-        ['wR','wN','wB','wQ','wK','wB','wN','wR']
-    ];
+    boardState = cloneBoard(STARTING_POSITION);
     turn = 'w';
-    selectedPos = null; validMoves = [];
+    selectedPos = null;
+    validMoves = [];
     castlingRights = { wK: true, wQ: true, bK: true, bQ: true };
     enPassantTarget = null;
     moveHistory = [];
@@ -1769,44 +1911,56 @@ function resetGame() {
     currentHint = null;
     currentTurnAIAnalysis = { score: "", desc: "", pv: "" };
     activeThinkingElement = null;
-    
-    if (document.getElementById('music-track').value === 'shuffle') {
-        playRandomTrack();
-    }
-    
-    document.getElementById('info').textContent = "Turn: White";
-    document.getElementById('ai-log-content').innerHTML = "<div class='ai-log-entry'>Game started.</div>";
-    document.getElementById('move-log-content').textContent = "Game started.";
-    
+
+    if (byId('music-track').value === 'shuffle') playRandomTrack();
+
+    byId('info').textContent = "Turn: White";
+    byId('ai-log-content').innerHTML = "<div class='ai-log-entry'>Game started.</div>";
+    byId('move-log-content').textContent = "Game started.";
+
     initClocks();
     updateScoreDisplay();
     drawBoard();
-
-    const greetings = [
-        "Woof! Ready for a game?",
-        "Arf! Let's play some chess!",
-        "Woof! Show me your best moves!",
-        "Arf arf! Good luck, human!"
-    ];
-    const randomGreeting = greetings[Math.floor(Math.random() * greetings.length)];
-    showSpeechBubble(randomGreeting);
+    showSpeechBubble(pickRandom(GREETINGS));
 }
 
+/* =====================================================================
+ * Undo
+ * ===================================================================== */
+
+// Everything undo must restore. New game state belongs here and in undoMove().
 function saveGameState() {
     gameStateHistory.push({
-        boardState: JSON.parse(JSON.stringify(boardState)),
-        turn: turn,
+        boardState: cloneBoard(boardState),
+        turn,
         castlingRights: { ...castlingRights },
         enPassantTarget: enPassantTarget ? [...enPassantTarget] : null,
         moveHistory: [...moveHistory],
-        halfmoveClock: halfmoveClock,
+        halfmoveClock,
         positionHistory: [...positionHistory],
-        extrasLog: extrasLog.map(e => ({ ...e })),
-        openingHistoryMap: JSON.parse(JSON.stringify(openingHistoryMap)),
-        whiteTime: whiteTime,
-        blackTime: blackTime,
-        hasFirstMoveBeenMade: hasFirstMoveBeenMade
+        extrasLog: extrasLog.map(entry => ({ ...entry })),
+        openingHistoryMap: { ...openingHistoryMap },
+        whiteTime,
+        blackTime,
+        hasFirstMoveBeenMade
     });
+}
+
+function restoreGameState(snapshot) {
+    boardState = snapshot.boardState;
+    turn = snapshot.turn;
+    castlingRights = snapshot.castlingRights;
+    enPassantTarget = snapshot.enPassantTarget;
+    moveHistory = snapshot.moveHistory;
+    halfmoveClock = snapshot.halfmoveClock;
+    positionHistory = snapshot.positionHistory;
+    extrasLog = snapshot.extrasLog;
+    openingHistoryMap = snapshot.openingHistoryMap;
+    whiteTime = snapshot.whiteTime;
+    blackTime = snapshot.blackTime;
+    hasFirstMoveBeenMade = snapshot.hasFirstMoveBeenMade;
+    gameResult = '*';
+    gameTermination = '';
 }
 
 function undoMove() {
@@ -1814,822 +1968,932 @@ function undoMove() {
     clearExtraModes();
     currentHint = null;
     lastAnnouncedOpening = "";
-    document.getElementById('speech-bubble').style.display = 'none';
-    document.getElementById('gameover-modal').style.display = 'none';
+    byId('speech-bubble').style.display = 'none';
+    hideModal('gameover-modal');
 
-    const isAI = document.getElementById('mode').value === 'ai';
-    let steps = (isAI && turn === 'w' && gameStateHistory.length >= 2) ? 2 : 1;
+    // Against Loki, undo takes back Loki's reply as well, so it is the player's turn again.
+    const steps = (isAIMode() && turn === 'w' && gameStateHistory.length >= 2) ? 2 : 1;
+    if (gameStateHistory.length < steps) return;
 
-    if (gameStateHistory.length >= steps) {
-        let stateToRestore;
-        for (let i = 0; i < steps; i++) {
-            stateToRestore = gameStateHistory.pop();
-        }
-        boardState = stateToRestore.boardState;
-        turn = stateToRestore.turn;
-        castlingRights = stateToRestore.castlingRights;
-        enPassantTarget = stateToRestore.enPassantTarget;
-        moveHistory = stateToRestore.moveHistory;
-        halfmoveClock = stateToRestore.halfmoveClock || 0;
-        positionHistory = stateToRestore.positionHistory || [];
-        extrasLog = stateToRestore.extrasLog || [];
-        gameResult = '*';
-        gameTermination = '';
-        openingHistoryMap = stateToRestore.openingHistoryMap || {};
-        whiteTime = stateToRestore.whiteTime !== undefined ? stateToRestore.whiteTime : whiteTime;
-        blackTime = stateToRestore.blackTime !== undefined ? stateToRestore.blackTime : blackTime;
-        hasFirstMoveBeenMade = stateToRestore.hasFirstMoveBeenMade !== undefined ? stateToRestore.hasFirstMoveBeenMade : hasFirstMoveBeenMade;
-
-        const inCheck = isKingInCheck(turn, boardState);
-        document.getElementById('info').textContent = `Turn: ${turn === 'w' ? 'White' : 'Black'}${inCheck ? ' (CHECK!)' : ''}`;
-        
-        const tc = document.getElementById('time-control').value;
-        if (tc !== 'none') {
-            isClockActive = true;
-            startClockTimer();
-        }
-
-        updateClockUI();
-        rebuildMoveLogUI();
-        updateScoreDisplay();
-        drawBoard();
+    let snapshot;
+    for (let i = 0; i < steps; i++) {
+        snapshot = gameStateHistory.pop();
     }
+    restoreGameState(snapshot);
+
+    showTurnInfo(isKingInCheck(turn, boardState));
+
+    if (byId('time-control').value !== 'none') {
+        isClockActive = true;
+        startClockTimer();
+    }
+
+    updateClockUI();
+    rebuildMoveLogUI();
+    updateScoreDisplay();
+    drawBoard();
+}
+
+/* =====================================================================
+ * Hints and the AI log
+ * ===================================================================== */
+
+function setHintButtonBusy(busy) {
+    const hintButton = byId('hint-btn');
+    hintButton.classList.toggle('active-hint', busy);
+    hintButton.innerHTML = busy ? `<span class="spinner"></span>` : "💡";
+}
+
+// A short explanation of a move in plain language, for hints and the AI log.
+function generateMoveReason(moveStr, prefix = "Loki") {
+    const { fromRow, fromCol, toRow, toCol } = parseUCIMove(moveStr);
+    const piece = boardState[fromRow][fromCol];
+    const targetPiece = boardState[toRow][toCol];
+    const pieceType = piece ? piece[1] : 'P';
+    const pieceName = PIECE_NAMES[pieceType] || 'Piece';
+    const destination = toAlgebraic(toRow, toCol);
+
+    if (targetPiece) {
+        const targetName = PIECE_NAMES[targetPiece[1]] || 'piece';
+        return `${prefix} advises capturing opponent's ${targetName} at ${destination} for a material gain!`;
+    }
+    if (CENTER_INDICES.includes(toRow) && CENTER_INDICES.includes(toCol)) {
+        return `${prefix} advises moving ${pieceName} to ${destination} to claim strong central control!`;
+    }
+    if (piece && pieceType === 'K' && Math.abs(toCol - fromCol) === 2) {
+        return `${prefix} advises castling the King for safety and activating the Rook!`;
+    }
+    if (piece && pieceType === 'N') {
+        return `${prefix} advises developing Knight to ${destination} for active piece placement!`;
+    }
+    if (piece && pieceType === 'B') {
+        return `${prefix} advises deploying Bishop to ${destination} controlling key diagonals!`;
+    }
+    return `${prefix} advises moving ${pieceName} to ${destination} to optimize positional pressure!`;
 }
 
 function requestHint() {
     if (isAIThinking || isHintRequest || !aiReady) return;
     isHintRequest = true;
+    setHintButtonBusy(true);
 
-    const hintBtn = document.getElementById('hint-btn');
-    hintBtn.classList.add('active-hint');
-    hintBtn.innerHTML = `<span class="spinner"></span>`;
+    const hintEntry = createAILogEntry();
+    hintEntry.id = 'active-hint-think-entry';
+    hintEntry.innerHTML = `<div><span class="spinner"></span> Loki calculating best hint...</div>`;
+    scrollAILogToBottom();
 
-    const aiContainer = document.getElementById('ai-log-content');
-    const hintThinkDiv = document.createElement('div');
-    hintThinkDiv.className = 'ai-log-entry';
-    hintThinkDiv.id = 'active-hint-think-entry';
-    hintThinkDiv.innerHTML = `<div><span class="spinner"></span> Loki calculating best hint...</div>`;
-    aiContainer.appendChild(hintThinkDiv);
-    aiContainer.scrollTop = aiContainer.scrollHeight;
-
-    const fen = boardToFEN();
-    stockfish.postMessage("setoption name Skill Level value 20");
-    stockfish.postMessage("position fen " + fen);
-    stockfish.postMessage("go depth 18 movetime 2500");
+    startEngineSearch(ANALYSIS_SEARCH);
 }
 
 function showHintMove(moveStr) {
     if (!moveStr) return;
-    const fc = moveStr.charCodeAt(0) - 97, fr = 8 - parseInt(moveStr[1]);
-    const tc = moveStr.charCodeAt(2) - 97, tr = 8 - parseInt(moveStr[3]);
-    
-    currentHint = { from: [fr, fc], to: [tr, tc] };
-    
+    const { fromRow, fromCol, toRow, toCol } = parseUCIMove(moveStr);
+    currentHint = { from: [fromRow, fromCol], to: [toRow, toCol] };
+
     const reasonText = generateMoveReason(moveStr, "Loki");
     showSpeechBubble(reasonText);
 
-    const hintThinkDiv = document.getElementById('active-hint-think-entry');
-    if (hintThinkDiv) {
-        hintThinkDiv.innerHTML = `<div><strong>Hint Ready:</strong></div><div style="color:#ffeb3b; margin-top:4px;">${reasonText}</div>`;
+    const hintEntry = byId('active-hint-think-entry');
+    if (hintEntry) {
+        hintEntry.innerHTML = `<div><strong>Hint Ready:</strong></div>` +
+            `<div style="color:#ffeb3b; margin-top:4px;">${reasonText}</div>`;
     }
-
-    const aiContainer = document.getElementById('ai-log-content');
-    aiContainer.scrollTop = aiContainer.scrollHeight;
-
+    scrollAILogToBottom();
     drawBoard();
 }
 
-function rebuildMoveLogUI() {
-    let logHTML = "";
-    for (let i = 0; i < moveHistory.length; i += 2) {
-        const moveNum = Math.floor(i / 2) + 1;
-        const whiteMove = moveHistory[i];
-        const blackMove = moveHistory[i + 1] ? moveHistory[i + 1] : "";
-        
-        logHTML += `<div>${moveNum}. ${whiteMove} ${blackMove}</div>`;
-
-        if (openingHistoryMap[i]) {
-            logHTML += `<div class="opening-log-entry">${openingHistoryMap[i].replace(/\n/g, '<br>')}</div>`;
-        }
-        if (i + 1 < moveHistory.length && openingHistoryMap[i + 1]) {
-            logHTML += `<div class="opening-log-entry">${openingHistoryMap[i + 1].replace(/\n/g, '<br>')}</div>`;
-        }
-    }
-    const logContent = document.getElementById('move-log-content');
-    logContent.innerHTML = logHTML || "Game started.";
-    logContent.scrollTop = logContent.scrollHeight;
-}
-
-function updateScoreDisplay() {
-    let whiteScore = 0, blackScore = 0;
-    for (let r = 0; r < 8; r++) {
-        for (let c = 0; c < 8; c++) {
-            const p = boardState[r][c];
-            if (p) {
-                let val = PIECE_VALUES[p[1]];
-                if (p[0] === 'w') whiteScore += val;
-                else blackScore += val;
-            }
-        }
-    }
-    const diff = whiteScore - blackScore;
-    const scoreEl = document.getElementById('score-display');
-    if (diff > 0) scoreEl.textContent = `White +${diff}`;
-    else if (diff < 0) scoreEl.textContent = `Black +${Math.abs(diff)}`;
-    else scoreEl.textContent = "Equal (0)";
+// The evaluation, best line and other analysis lines of an AI log entry.
+function analysisHTML() {
+    const { score, desc, pv } = currentTurnAIAnalysis;
+    return {
+        score: score ? `<div class="ai-eval-score">Eval: ${score}</div>` : '',
+        description: desc ? `<div class="ai-eval-text">${desc}</div>` : '',
+        bestLine: pv ? `<div class="ai-pv-line">${pv}</div>` : ''
+    };
 }
 
 function updateAILogDisplay() {
     if (!activeThinkingElement) return;
 
+    const analysis = analysisHTML();
     activeThinkingElement.innerHTML = `
         <div><span class="spinner"></span> <strong>${lastExecutingAIType}</strong> analyzing...</div>
-        ${currentTurnAIAnalysis.score ? `<div class="ai-eval-score">Eval: ${currentTurnAIAnalysis.score}</div>` : ''}
-        ${currentTurnAIAnalysis.desc ? `<div class="ai-eval-text">${currentTurnAIAnalysis.desc}</div>` : ''}
-        ${currentTurnAIAnalysis.pv ? `<div class="ai-pv-line">${currentTurnAIAnalysis.pv}</div>` : ''}
+        ${analysis.score}
+        ${analysis.description}
+        ${analysis.bestLine}
     `;
-
-    const aiContainer = document.getElementById('ai-log-content');
-    aiContainer.scrollTop = aiContainer.scrollHeight;
+    scrollAILogToBottom();
 }
 
 function appendAIFinalMove(moveStr) {
-    const aiContainer = document.getElementById('ai-log-content');
-    const moveNum = Math.floor(moveHistory.length / 2) + 1;
-    
-    const diffName = lastExecutingAIType;
-    const reasonText = generateMoveReason(moveStr, diffName);
-
+    const moveNumber = Math.floor(moveHistory.length / 2) + 1;
+    const analysis = analysisHTML();
     const finalHTML = `
-        <div><strong>Move ${moveNum} [${diffName}]:</strong></div>
-        ${currentTurnAIAnalysis.score ? `<div class="ai-eval-score">Eval: ${currentTurnAIAnalysis.score}</div>` : ''}
-        <div style="margin-top:4px; color:#ddd;">${reasonText}</div>
-        ${currentTurnAIAnalysis.pv ? `<div class="ai-pv-line">${currentTurnAIAnalysis.pv}</div>` : ''}
+        <div><strong>Move ${moveNumber} [${lastExecutingAIType}]:</strong></div>
+        ${analysis.score}
+        <div style="margin-top:4px; color:#ddd;">${generateMoveReason(moveStr, lastExecutingAIType)}</div>
+        ${analysis.bestLine}
     `;
 
-    if (activeThinkingElement) {
-        activeThinkingElement.innerHTML = finalHTML;
-        activeThinkingElement = null;
-    } else {
-        const entry = document.createElement('div');
-        entry.className = 'ai-log-entry';
-        entry.innerHTML = finalHTML;
-        aiContainer.appendChild(entry);
-    }
-
-    aiContainer.scrollTop = aiContainer.scrollHeight;
+    // Replace the "analyzing..." entry if there is one.
+    const entry = activeThinkingElement || createAILogEntry();
+    entry.innerHTML = finalHTML;
+    activeThinkingElement = null;
+    scrollAILogToBottom();
 }
 
-/* ---------- Move log export: clipboard and .txt download, in PGN format ---------- */
+/* =====================================================================
+ * Move log and score
+ * ===================================================================== */
+
+function rebuildMoveLogUI() {
+    const lines = [];
+    for (let ply = 0; ply < moveHistory.length; ply += 2) {
+        const moveNumber = ply / 2 + 1;
+        const whiteMove = moveHistory[ply];
+        const blackMove = moveHistory[ply + 1] || "";
+        lines.push(`<div>${moveNumber}. ${whiteMove} ${blackMove}</div>`);
+
+        for (const openingPly of [ply, ply + 1]) {
+            const opening = openingPly < moveHistory.length && openingHistoryMap[openingPly];
+            if (opening) lines.push(`<div class="opening-log-entry">${textToHTMLLines(opening)}</div>`);
+        }
+    }
+
+    const logContent = byId('move-log-content');
+    logContent.innerHTML = lines.join('') || "Game started.";
+    logContent.scrollTop = logContent.scrollHeight;
+}
+
+function updateScoreDisplay() {
+    const material = { w: 0, b: 0 };
+    for (const row of boardState) {
+        for (const piece of row) {
+            if (piece) material[piece[0]] += PIECE_VALUES[piece[1]];
+        }
+    }
+
+    const difference = material.w - material.b;
+    const scoreElement = byId('score-display');
+    if (difference > 0) scoreElement.textContent = `White +${difference}`;
+    else if (difference < 0) scoreElement.textContent = `Black +${-difference}`;
+    else scoreElement.textContent = "Equal (0)";
+}
+
+/* =====================================================================
+ * Move log export: clipboard and .txt download, in PGN format
+ * ===================================================================== */
 
 function setGameResult(result, termination) {
     gameResult = result;
     gameTermination = termination;
 }
 
-function buildPGN() {
-    const pad = n => String(n).padStart(2, '0');
-    const d = gameStartDate;
-    const isAI = document.getElementById('mode').value === 'ai';
-    const tc = document.getElementById('time-control').value;
-    const pgnEscape = v => String(v).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
-    const opening = lastAnnouncedOpening
-        ? lastAnnouncedOpening.split('\n')[0].replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{27BF}]/gu, '').replace(/\s*[!]+$/, '').trim()
-        : '';
+function pgnEscape(value) {
+    return String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+}
+
+// The opening's name without emoji, description or trailing exclamation marks.
+function pgnOpeningName() {
+    if (!lastAnnouncedOpening) return '';
+    const firstLine = lastAnnouncedOpening.split('\n')[0];
+    return firstLine.replace(EMOJI_PATTERN, '').replace(/\s*[!]+$/, '').trim();
+}
+
+function pgnHeaders() {
+    const date = gameStartDate;
+    const timeControl = byId('time-control').value;
+    const playingLoki = isAIMode();
 
     const headers = [
         ['Event', 'LokiChess game'],
         ['Site', 'https://lokichess.com'],
-        ['Date', `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}`],
+        ['Date', `${date.getFullYear()}.${padTwoDigits(date.getMonth() + 1)}.${padTwoDigits(date.getDate())}`],
         ['Round', '-'],
-        ['White', isAI ? 'Player' : 'White'],
-        ['Black', isAI ? `Loki (${getActiveDifficultyName()})` : 'Black'],
+        ['White', playingLoki ? 'Player' : 'White'],
+        ['Black', playingLoki ? `Loki (${getActiveDifficultyName()})` : 'Black'],
         ['Result', gameResult],
-        ['TimeControl', tc === 'none' ? '-' : tc.replace(/\|/g, '+')]
+        // PGN writes "seconds+increment"; the setting uses "seconds|increment".
+        ['TimeControl', timeControl === 'none' ? '-' : timeControl.replace(/\|/g, '+')]
     ];
+    const opening = pgnOpeningName();
     if (opening) headers.push(['Opening', opening]);
     if (gameTermination) headers.push(['Termination', gameTermination]);
     headers.push(['Annotator', 'LokiChess by JP Hakoluoto']);
+    return headers;
+}
 
-    // Movetext with the Extras as comments, wrapped at 80 characters.
+// Move numbers, moves and the Extras as {comments}, ending with the result.
+function pgnMoveTokens() {
     const tokens = [];
-    const commentsAt = ply => extrasLog.filter(e => e.ply === ply).forEach(e => tokens.push(`{${e.text.replace(/[{}]/g, '')}}`));
-    moveHistory.forEach((move, i) => {
-        commentsAt(i);
-        if (i % 2 === 0) tokens.push(`${i / 2 + 1}.`);
-        else if (extrasLog.some(e => e.ply === i)) tokens.push(`${(i - 1) / 2 + 1}...`);
+    const hasExtrasAt = ply => extrasLog.some(entry => entry.ply === ply);
+    const addCommentsAt = ply => {
+        for (const entry of extrasLog) {
+            if (entry.ply === ply) tokens.push(`{${entry.text.replace(/[{}]/g, '')}}`);
+        }
+    };
+
+    moveHistory.forEach((move, ply) => {
+        addCommentsAt(ply);
+        const moveNumber = Math.floor(ply / 2) + 1;
+        if (ply % 2 === 0) tokens.push(`${moveNumber}.`);
+        else if (hasExtrasAt(ply)) tokens.push(`${moveNumber}...`); // Black's move after a comment
         tokens.push(move);
     });
-    commentsAt(moveHistory.length);
+    addCommentsAt(moveHistory.length);
     tokens.push(gameResult);
+    return tokens;
+}
 
+function wrapTokens(tokens, maxWidth) {
     const lines = [];
     let line = '';
-    tokens.forEach(t => {
-        if (line && (line + ' ' + t).length > 80) { lines.push(line); line = t; }
-        else line = line ? line + ' ' + t : t;
-    });
+    for (const token of tokens) {
+        if (line && (line + ' ' + token).length > maxWidth) {
+            lines.push(line);
+            line = token;
+        } else {
+            line = line ? line + ' ' + token : token;
+        }
+    }
     if (line) lines.push(line);
+    return lines;
+}
 
-    return headers.map(([k, v]) => `[${k} "${pgnEscape(v)}"]`).join('\n') + '\n\n' + lines.join('\n') + '\n';
+function buildPGN() {
+    const headerLines = pgnHeaders().map(([name, value]) => `[${name} "${pgnEscape(value)}"]`);
+    const moveLines = wrapTokens(pgnMoveTokens(), PGN_LINE_WIDTH);
+    return headerLines.join('\n') + '\n\n' + moveLines.join('\n') + '\n';
+}
+
+// Older browsers and non-secure (http://) pages have no async clipboard API.
+function copyWithHiddenTextarea(text) {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    textarea.setSelectionRange(0, text.length); // needed on iOS
+    const copied = document.execCommand('copy');
+    document.body.removeChild(textarea);
+    return copied;
 }
 
 function copyMoveLog() {
     const pgn = buildPGN();
-    const done = () => showSpeechBubble("Move log copied to the clipboard!");
-    const fallback = () => {
-        // Older browsers and non-secure (http://) pages have no async clipboard API.
-        const ta = document.createElement('textarea');
-        ta.value = pgn;
-        ta.setAttribute('readonly', '');
-        ta.style.position = 'fixed'; ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        ta.setSelectionRange(0, pgn.length); // iOS
-        const ok = document.execCommand('copy');
-        document.body.removeChild(ta);
-        if (ok) done(); else showSpeechBubble("Copy failed. Try the download button instead.");
+    const reportSuccess = () => showSpeechBubble("Move log copied to the clipboard!");
+    const copyWithFallback = () => {
+        if (copyWithHiddenTextarea(pgn)) reportSuccess();
+        else showSpeechBubble("Copy failed. Try the download button instead.");
     };
-    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(pgn).then(done, fallback);
-    else fallback();
+
+    if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(pgn).then(reportSuccess, copyWithFallback);
+    } else {
+        copyWithFallback();
+    }
 }
 
 function downloadMoveLog() {
-    const pad = n => String(n).padStart(2, '0');
-    const d = gameStartDate;
-    const name = `lokichess-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.txt`;
+    const date = gameStartDate;
+    const datePart = `${date.getFullYear()}-${padTwoDigits(date.getMonth() + 1)}-${padTwoDigits(date.getDate())}`;
+    const timePart = `${padTwoDigits(date.getHours())}${padTwoDigits(date.getMinutes())}`;
+    const fileName = `lokichess-${datePart}-${timePart}.txt`;
+
     const url = URL.createObjectURL(new Blob([buildPGN()], { type: 'text/plain;charset=utf-8' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = name;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), DOWNLOAD_URL_LIFETIME_MS);
 }
 
-function updateMoveLog(moveNotation) {
-    moveHistory.push(moveNotation);
-    rebuildMoveLogUI();
+/* =====================================================================
+ * Board rendering
+ * ===================================================================== */
+
+const isSquare = (position, row, col) => position && position[0] === row && position[1] === col;
+
+function createPieceElement(piece, row, col) {
+    const pieceElement = document.createElement('div');
+    pieceElement.className = 'piece';
+    pieceElement.style.backgroundImage = `url(${pieceImageUrl(piece)})`;
+    pieceElement.dataset.r = row;
+    pieceElement.dataset.c = col;
+    pieceElement.addEventListener('mousedown', startDrag);
+    pieceElement.addEventListener('touchstart', startDrag, { passive: false });
+    return pieceElement;
 }
 
+function createSquareElement(row, col) {
+    const square = document.createElement('div');
+    square.className = `square ${(row + col) % 2 === 0 ? 'white-sq' : 'black-sq'}`;
+    square.dataset.r = row;
+    square.dataset.c = col;
+    square.dataset.rowNum = BOARD_SIZE - row;
+    square.dataset.colLetter = FILE_LETTERS[col];
+
+    const piece = boardState[row][col];
+    if (piece) square.appendChild(createPieceElement(piece, row, col));
+
+    const isHintFrom = currentHint && isSquare(currentHint.from, row, col);
+    const isHintTo = currentHint && isSquare(currentHint.to, row, col);
+    // The hint highlight wins over the selection highlight on the same square.
+    square.classList.toggle('selected', isSquare(selectedPos, row, col) && !isHintFrom);
+    square.classList.toggle('valid-move', validMoves.some(move => move.r === row && move.c === col));
+    square.classList.toggle('switcharoo-first', isSquare(switcharooFirstPiece, row, col));
+    square.classList.toggle('hint-from', isHintFrom);
+    square.classList.toggle('hint-to', isHintTo);
+
+    square.addEventListener('click', () => handleSquareClick(row, col));
+    return square;
+}
 
 function drawBoard() {
-    const boardEl = document.getElementById('board');
-    const modal = document.getElementById('promotion-modal');
-    const confirmModal = document.getElementById('confirm-modal');
-    const autoplayModal = document.getElementById('autoplay-confirm-modal');
-    const creditsModal = document.getElementById('credits-modal');
-    const gameoverModal = document.getElementById('gameover-modal');
-    boardEl.innerHTML = '';
-    boardEl.appendChild(modal);
-    boardEl.appendChild(confirmModal);
-    boardEl.appendChild(autoplayModal);
-    boardEl.appendChild(creditsModal);
-    boardEl.appendChild(gameoverModal);
+    const boardElement = byId('board');
+    const modals = BOARD_MODAL_IDS.map(byId);
+    boardElement.innerHTML = '';
+    modals.forEach(modal => boardElement.appendChild(modal));
 
-    const colLetters = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
-
-    for (let r = 0; r < 8; r++) {
-        for (let c = 0; c < 8; c++) {
-            const sq = document.createElement('div');
-            sq.className = `square ${(r + c) % 2 === 0 ? 'white-sq' : 'black-sq'}`;
-            sq.dataset.r = r; sq.dataset.c = c;
-            sq.dataset.rowNum = 8 - r;
-            sq.dataset.colLetter = colLetters[c];
-            
-            const piece = boardState[r][c];
-            if (piece) {
-                const pEl = document.createElement('div');
-                pEl.className = 'piece';
-                pEl.style.backgroundImage = `url(${PIECE_IMAGES[piece]})`;
-                pEl.dataset.r = r; pEl.dataset.c = c;
-                pEl.addEventListener('mousedown', startDrag);
-                pEl.addEventListener('touchstart', startDrag, {passive: false});
-                sq.appendChild(pEl);
-            }
-
-            const isHintFrom = currentHint && currentHint.from[0] === r && currentHint.from[1] === c;
-            const isHintTo = currentHint && currentHint.to[0] === r && currentHint.to[1] === c;
-
-            if (selectedPos && selectedPos[0] === r && selectedPos[1] === c && !isHintFrom) {
-                sq.classList.add('selected');
-            }
-            if (validMoves.some(m => m.r === r && m.c === c)) sq.classList.add('valid-move');
-
-            if (switcharooFirstPiece && switcharooFirstPiece[0] === r && switcharooFirstPiece[1] === c) {
-                sq.classList.add('switcharoo-first');
-            }
-
-            if (isHintFrom) sq.classList.add('hint-from');
-            if (isHintTo) sq.classList.add('hint-to');
-
-            sq.addEventListener('click', () => handleSquareClick(r, c));
-            boardEl.appendChild(sq);
+    for (let row = 0; row < BOARD_SIZE; row++) {
+        for (let col = 0; col < BOARD_SIZE; col++) {
+            boardElement.appendChild(createSquareElement(row, col));
         }
     }
 }
 
-function startDrag(e) {
+// Updates the highlights without recreating the squares: iOS WebKit drops a
+// touch whose element is removed in the middle of it.
+function refreshMoveHighlights() {
+    document.querySelectorAll('.square').forEach(square => {
+        const row = parseInt(square.dataset.r, 10);
+        const col = parseInt(square.dataset.c, 10);
+        square.classList.toggle('selected', isSquare(selectedPos, row, col));
+        square.classList.toggle('valid-move', validMoves.some(move => move.r === row && move.c === col));
+    });
+}
+
+/* =====================================================================
+ * Player input: drag and drop, tap to move
+ * ===================================================================== */
+
+function clearSelection() {
+    selectedPos = null;
+    validMoves = [];
+}
+
+function isPlayersTurn() {
+    return !(isAIMode() && turn === 'b');
+}
+
+// Screen position of a mouse or touch event (touchend only has changedTouches).
+function getPointerPosition(event) {
+    const touch = (event.touches && event.touches[0]) || (event.changedTouches && event.changedTouches[0]);
+    const source = touch || event;
+    return { x: source.clientX || 0, y: source.clientY || 0 };
+}
+
+// The board square under the pointer, or null when it is outside the board.
+function getSquareAtPointer(event) {
+    const pointer = getPointerPosition(event);
+    const boardRect = byId('board').getBoundingClientRect();
+    const col = Math.floor((pointer.x - boardRect.left) / SQUARE_SIZE_PX);
+    const row = Math.floor((pointer.y - boardRect.top) / SQUARE_SIZE_PX);
+    const onBoard = row >= 0 && row < BOARD_SIZE && col >= 0 && col < BOARD_SIZE;
+    return onBoard ? { row, col } : null;
+}
+
+function beginDrag(pieceElement, event, row, col, onDrop) {
+    // Stops the page from scrolling on touch screens as soon as the piece is touched.
+    if (event.cancelable) event.preventDefault();
+
+    draggedPiece = pieceElement;
+    dragStartPos = { r: row, c: col };
+    draggedPiece.classList.add('dragging');
+    const pointer = getPointerPosition(event);
+    moveAt(pointer.x, pointer.y);
+
+    document.addEventListener('mousemove', onDrag);
+    document.addEventListener('touchmove', onDrag, { passive: false });
+    document.addEventListener('mouseup', onDrop);
+    document.addEventListener('touchend', onDrop);
+}
+
+function stopDragListeners(onDrop) {
+    document.removeEventListener('mousemove', onDrag);
+    document.removeEventListener('touchmove', onDrag);
+    document.removeEventListener('mouseup', onDrop);
+    document.removeEventListener('touchend', onDrop);
+}
+
+// Puts a dropped piece back where it was.
+function cancelDrag() {
+    draggedPiece.style.transform = 'none';
+    draggedPiece = null;
+}
+
+function startDrag(event) {
     if (isAutoplayActive || isRevolverActive) return;
-    const r = parseInt(this.dataset.r);
-    const c = parseInt(this.dataset.c);
+    const row = parseInt(this.dataset.r, 10);
+    const col = parseInt(this.dataset.c, 10);
 
     if (isSwitcharooActive) {
-        if (!boardState[r][c]) return;
-        if (e.cancelable) e.preventDefault();
-        draggedPiece = this;
-        dragStartPos = { r, c };
-        draggedPiece.classList.add('dragging');
-        moveAt(e.clientX || (e.touches && e.touches[0] ? e.touches[0].clientX : 0), e.clientY || (e.touches && e.touches[0] ? e.touches[0].clientY : 0));
-
-        document.addEventListener('mousemove', onDrag);
-        document.addEventListener('touchmove', onDrag, {passive: false});
-        document.addEventListener('mouseup', endDragSwitcharoo);
-        document.addEventListener('touchend', endDragSwitcharoo);
+        if (boardState[row][col]) beginDrag(this, event, row, col, endDragSwitcharoo);
         return;
     }
 
-    const isAI = document.getElementById('mode').value === 'ai';
-    if (isAI && turn === 'b') return;
-
-    const piece = boardState[r][c];
+    if (!isPlayersTurn()) return;
+    const piece = boardState[row][col];
     if (!piece || piece[0] !== turn) return;
 
-    // Estetään selaimen skrollaus heti kosketushetkellä mobiililla
-    if (e.cancelable) e.preventDefault();
-
-    draggedPiece = this;
-    dragStartPos = { r, c };
-
-    selectedPos = [r, c];
-    validMoves = getLegalMoves(r, c, boardState, castlingRights, enPassantTarget);
-
-    // Päivitetään korostukset poistamatta/luomatta DOM-elementtejä kesken kosketuksen (iOS WebKit -yhteensopivuus)
-    document.querySelectorAll('.square').forEach(sq => {
-        const sqR = parseInt(sq.dataset.r);
-        const sqC = parseInt(sq.dataset.c);
-        sq.classList.toggle('selected', selectedPos && selectedPos[0] === sqR && selectedPos[1] === sqC);
-        sq.classList.toggle('valid-move', validMoves.some(m => m.r === sqR && m.c === sqC));
-    });
-
-    draggedPiece.classList.add('dragging');
-
-    const clientX = e.clientX !== undefined ? e.clientX : (e.touches && e.touches[0] ? e.touches[0].clientX : 0);
-    const clientY = e.clientY !== undefined ? e.clientY : (e.touches && e.touches[0] ? e.touches[0].clientY : 0);
-
-    moveAt(clientX, clientY);
-
-    document.addEventListener('mousemove', onDrag);
-    document.addEventListener('touchmove', onDrag, {passive: false});
-    document.addEventListener('mouseup', endDrag);
-    document.addEventListener('touchend', endDrag);
+    selectedPos = [row, col];
+    validMoves = getLegalMoves(row, col, boardState, castlingRights, enPassantTarget);
+    refreshMoveHighlights();
+    beginDrag(this, event, row, col, endDrag);
 }
 
-function endDragSwitcharoo(e) {
-    document.removeEventListener('mousemove', onDrag);
-    document.removeEventListener('touchmove', onDrag);
-    document.removeEventListener('mouseup', endDragSwitcharoo);
-    document.removeEventListener('touchend', endDragSwitcharoo);
-
+function moveAt(clientX, clientY) {
     if (!draggedPiece) return;
-
-    const clientX = e.clientX || (e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientX : 0);
-    const clientY = e.clientY || (e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientY : 0);
-
-    const boardRect = document.getElementById('board').getBoundingClientRect();
-    const tc = Math.floor((clientX - boardRect.left) / 60);
-    const tr = Math.floor((clientY - boardRect.top) / 60);
-
-    draggedPiece.classList.remove('dragging');
-
-    if (tr >= 0 && tr < 8 && tc >= 0 && tc < 8) {
-        if (dragStartPos.r !== tr || dragStartPos.c !== tc) {
-            executeSwitcharoo(dragStartPos.r, dragStartPos.c, tr, tc);
-            draggedPiece = null;
-            return;
-        }
-    }
-
-    draggedPiece.style.transform = 'none';
-    draggedPiece = null;
-    drawBoard();
-}
-
-function moveAt(pageX, pageY) {
-    if (!draggedPiece) return;
-    const sq = draggedPiece.parentElement.getBoundingClientRect();
-    const x = pageX - sq.left - 30;
-    const y = pageY - sq.top - 30;
+    // Keep the pointer in the middle of the piece.
+    const squareRect = draggedPiece.parentElement.getBoundingClientRect();
+    const x = clientX - squareRect.left - SQUARE_SIZE_PX / 2;
+    const y = clientY - squareRect.top - SQUARE_SIZE_PX / 2;
     draggedPiece.style.transform = `translate(${x}px, ${y}px)`;
 }
 
-function onDrag(e) {
-    if (e.preventDefault && e.cancelable) e.preventDefault();
-    const clientX = e.clientX !== undefined ? e.clientX : (e.touches && e.touches[0] ? e.touches[0].clientX : 0);
-    const clientY = e.clientY !== undefined ? e.clientY : (e.touches && e.touches[0] ? e.touches[0].clientY : 0);
-    moveAt(clientX, clientY);
+function onDrag(event) {
+    if (event.cancelable) event.preventDefault();
+    const pointer = getPointerPosition(event);
+    moveAt(pointer.x, pointer.y);
 }
 
-function endDrag(e) {
-    document.removeEventListener('mousemove', onDrag);
-    document.removeEventListener('touchmove', onDrag);
-    document.removeEventListener('mouseup', endDrag);
-    document.removeEventListener('touchend', endDrag);
-
+function endDragSwitcharoo(event) {
+    stopDragListeners(endDragSwitcharoo);
     if (!draggedPiece) return;
 
-    const clientX = e.clientX || (e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientX : 0);
-    const clientY = e.clientY || (e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientY : 0);
-
-    const boardRect = document.getElementById('board').getBoundingClientRect();
-    const tc = Math.floor((clientX - boardRect.left) / 60);
-    const tr = Math.floor((clientY - boardRect.top) / 60);
-
+    const target = getSquareAtPointer(event);
     draggedPiece.classList.remove('dragging');
 
-    if (tr >= 0 && tr < 8 && tc >= 0 && tc < 8) {
-        const move = validMoves.find(m => m.r === tr && m.c === tc);
-        if (move) {
-            animateMove(dragStartPos.r, dragStartPos.c, tr, tc, () => {
-                const movingPiece = boardState[dragStartPos.r][dragStartPos.c];
-                if (movingPiece[1] === 'P' && (tr === 0 || tr === 7)) {
-                    pendingPromotionMove = { from: [dragStartPos.r, dragStartPos.c], move: move };
-                    showPromotionModal();
-                } else {
-                    executeMove([dragStartPos.r, dragStartPos.c], move);
-                }
-                selectedPos = null; validMoves = [];
-            });
-            draggedPiece = null;
-            return;
-        }
+    const movedToOtherSquare = target && (target.row !== dragStartPos.r || target.col !== dragStartPos.c);
+    if (movedToOtherSquare) {
+        draggedPiece = null;
+        executeSwitcharoo(dragStartPos.r, dragStartPos.c, target.row, target.col);
+        return;
     }
 
-    draggedPiece.style.transform = 'none';
-    draggedPiece = null;
-    selectedPos = null; validMoves = [];
+    cancelDrag();
     drawBoard();
 }
 
-function handleSquareClick(r, c) {
-    if (isRevolverActive) {
-        const piece = boardState[r][c];
-        if (piece) {
-            saveGameState();
-            playSound('gunshot');
-            
-            const pEl = document.querySelector(`.piece[data-r="${r}"][data-c="${c}"]`);
-            if (pEl) {
-                const flyX = (Math.random() - 0.5) * 600;
-                const flyY = -500;
-                const rot = (Math.random() - 0.5) * 1080;
-                pEl.classList.add('shot-fly');
-                pEl.style.transform = `translate(${flyX}px, ${flyY}px) rotate(${rot}deg)`;
-            }
+function endDrag(event) {
+    stopDragListeners(endDrag);
+    if (!draggedPiece) return;
 
-            setTimeout(() => {
-                boardState[r][c] = '';
-                extrasLog.push({ ply: moveHistory.length, text: `Revolver: ${PIECE_NAMES[piece[1]]} on ${toAlgebraic(r, c)} shot` });
-                if (piece[1] === 'K') setGameResult(piece[0] === 'w' ? '0-1' : '1-0', 'king shot with the Revolver');
-                
-                const aiContainer = document.getElementById('ai-log-content');
-                const p = document.createElement('div');
-                p.className = 'ai-log-entry';
-                p.style.color = '#e74c3c';
-                p.textContent = `BANG! ${piece} at ${toAlgebraic(r, c)} was eliminated!`;
-                aiContainer.appendChild(p);
-                aiContainer.scrollTop = aiContainer.scrollHeight;
+    const target = getSquareAtPointer(event);
+    draggedPiece.classList.remove('dragging');
 
-                if (piece[1] === 'K' && piece[0] === turn) {
-                    updateScoreDisplay();
-                    clearExtraModes();
-                    drawBoard();
-                    triggerGameOver(false, "You shot your own King! Better luck next time!");
-                    return;
-                }
-
-                if (piece[1] === 'K' && piece[0] !== turn) {
-                    updateScoreDisplay();
-                    clearExtraModes();
-                    drawBoard();
-                    triggerGameOver(true, "Target King eliminated! Instant Victory!");
-                    return;
-                }
-                
-                updateScoreDisplay();
-                clearExtraModes();
-                drawBoard();
-            }, 500);
-        }
+    const move = target && validMoves.find(candidate => candidate.r === target.row && candidate.c === target.col);
+    if (move) {
+        draggedPiece = null;
+        playPlayerMove([dragStartPos.r, dragStartPos.c], move);
         return;
     }
 
-    if (isSwitcharooActive) {
-        if (!switcharooFirstPiece) {
-            if (boardState[r][c]) {
-                switcharooFirstPiece = [r, c];
-                drawBoard();
-            }
+    cancelDrag();
+    clearSelection();
+    drawBoard();
+}
+
+// Animates the player's move, then asks for the promotion piece or plays it.
+function playPlayerMove(from, move) {
+    const [fromRow, fromCol] = from;
+    animateMove(fromRow, fromCol, move.r, move.c, () => {
+        const movingPiece = boardState[fromRow][fromCol];
+        if (isPromotionMove(movingPiece, move.r)) {
+            pendingPromotionMove = { from, move };
+            showPromotionModal();
         } else {
-            const [fr, fc] = switcharooFirstPiece;
-            if (fr !== r || fc !== c) {
-                executeSwitcharoo(fr, fc, r, c);
-            } else {
-                switcharooFirstPiece = null;
-                drawBoard();
-            }
+            executeMove(from, move);
         }
+        clearSelection();
+    });
+}
+
+function handleSquareClick(row, col) {
+    if (isRevolverActive) {
+        fireRevolver(row, col);
         return;
     }
+    if (isSwitcharooActive) {
+        handleSwitcharooClick(row, col);
+        return;
+    }
+    if (isAutoplayActive || !isPlayersTurn() || draggedPiece) return;
 
-    if (isAutoplayActive) return;
-    const isAI = document.getElementById('mode').value === 'ai';
-    if (isAI && turn === 'b') return;
-    if (draggedPiece) return;
-
+    // A tap on a highlighted square moves the selected piece there.
     if (selectedPos) {
-        const move = validMoves.find(m => m.r === r && m.c === c);
+        const move = validMoves.find(candidate => candidate.r === row && candidate.c === col);
         if (move) {
-            animateMove(selectedPos[0], selectedPos[1], r, c, () => {
-                const movingPiece = boardState[selectedPos[0]][selectedPos[1]];
-                if (movingPiece[1] === 'P' && (r === 0 || r === 7)) {
-                    pendingPromotionMove = { from: selectedPos, move: move };
-                    showPromotionModal();
-                } else {
-                    executeMove(selectedPos, move);
-                }
-                selectedPos = null; validMoves = [];
-            });
+            playPlayerMove(selectedPos, move);
             return;
         }
     }
 
-    const piece = boardState[r][c];
+    // Otherwise a tap selects one of our pieces, or clears the selection.
+    const piece = boardState[row][col];
     if (piece && piece[0] === turn) {
-        selectedPos = [r, c];
-        validMoves = getLegalMoves(r, c, boardState, castlingRights, enPassantTarget);
+        selectedPos = [row, col];
+        validMoves = getLegalMoves(row, col, boardState, castlingRights, enPassantTarget);
     } else {
-        selectedPos = null; validMoves = [];
+        clearSelection();
     }
     drawBoard();
 }
 
 function showPromotionModal() {
-    ['Q','R','B','N'].forEach(type => {
-        document.getElementById(`promo-${type}`).style.backgroundImage = `url(${PIECE_IMAGES[turn + type]})`;
-    });
-    document.getElementById('promotion-modal').style.display = 'flex';
+    for (const type of PROMOTION_CHOICES) {
+        byId(`promo-${type}`).style.backgroundImage = `url(${pieceImageUrl(turn + type)})`;
+    }
+    showModal('promotion-modal');
 }
 
-function animateMove(fr, fc, tr, tc, callback) {
-    const pEl = document.querySelector(`.piece[data-r="${fr}"][data-c="${fc}"]`);
-    if (!pEl) { callback(); return; }
-    
-    const dx = (tc - fc) * 60;
-    const dy = (tr - fr) * 60;
-    
-    pEl.style.transition = 'transform 0.25s cubic-bezier(0.25, 1, 0.5, 1)';
-    pEl.style.transform = `translate(${dx}px, ${dy}px)`;
+function selectPromotion(promotionPiece) {
+    hideModal('promotion-modal');
+    if (!pendingPromotionMove) return;
+    executeMove(pendingPromotionMove.from, pendingPromotionMove.move, promotionPiece);
+    pendingPromotionMove = null;
+    clearSelection();
+}
+
+function animateMove(fromRow, fromCol, toRow, toCol, callback) {
+    const pieceElement = document.querySelector(`.piece[data-r="${fromRow}"][data-c="${fromCol}"]`);
+    if (!pieceElement) {
+        callback();
+        return;
+    }
+
+    const deltaX = (toCol - fromCol) * SQUARE_SIZE_PX;
+    const deltaY = (toRow - fromRow) * SQUARE_SIZE_PX;
+    pieceElement.style.transition = `transform ${MOVE_ANIMATION_MS}ms cubic-bezier(0.25, 1, 0.5, 1)`;
+    pieceElement.style.transform = `translate(${deltaX}px, ${deltaY}px)`;
 
     setTimeout(() => {
-        pEl.style.transition = 'none';
-        pEl.style.transform = 'none';
+        pieceElement.style.transition = 'none';
+        pieceElement.style.transform = 'none';
         callback();
-    }, 250);
+    }, MOVE_ANIMATION_MS);
 }
 
-function selectPromotion(promoPiece) {
-    document.getElementById('promotion-modal').style.display = 'none';
-    if (pendingPromotionMove) {
-        executeMove(pendingPromotionMove.from, pendingPromotionMove.move, promoPiece);
-        pendingPromotionMove = null;
-        selectedPos = null; validMoves = [];
+/* =====================================================================
+ * Move execution and game end
+ * ===================================================================== */
+
+function playMoveSound(inCheck, isCapture) {
+    if (inCheck) playSound('check');
+    else if (isCapture) playSound('capture');
+    else playSound('move');
+}
+
+function showTurnInfo(inCheck) {
+    const checkText = inCheck ? ' (CHECK!)' : '';
+    const drunkText = isDrunkAI ? ' (Loki is drunk 🍹)' : '';
+    byId('info').textContent = `Turn: ${colorName(turn)}${checkText}${drunkText}`;
+}
+
+function scheduleNextAIMove() {
+    if (isAutoplayActive) {
+        setTimeout(() => triggerAIMove(turn === 'w'), AUTOPLAY_MOVE_DELAY_MS);
+    } else if (isAIMode() && turn === 'b') {
+        setTimeout(() => triggerAIMove(false), AI_REPLY_DELAY_MS);
     }
 }
 
+function stopGame() {
+    stopAutoplay();
+    stopClock();
+}
+
+// The side to move (turn) has been checkmated.
+function announceCheckmate() {
+    const winner = opponent(turn);
+    setGameResult(resultForWinner(winner), 'checkmate');
+    byId('info').textContent = `Game Over! ${colorName(winner)} won!`;
+
+    if (!isAIMode()) {
+        triggerGameOver(true, `${colorName(winner)} won by Checkmate!`);
+    } else if (winner === 'w') {
+        triggerGameOver(true, "Checkmate! You won!");
+    } else {
+        triggerGameOver(false, "Good attempt! Better luck next time!");
+    }
+}
+
+function announceDraw(reason) {
+    setGameResult('1/2-1/2', reason);
+    if (reason === 'stalemate') {
+        byId('info').textContent = "Game Over! Draw by Stalemate.";
+        triggerGameOver(false, "Game ended in a Stalemate!");
+    } else {
+        byId('info').textContent = `Game Over! Draw by ${reason}.`;
+        triggerGameOver(false, `Game ended in a draw by ${reason}!`);
+    }
+}
+
+// Ends the game if the side to move is mated or the position is drawn; returns true if it did.
+function endGameIfOver(inCheck) {
+    if (!playerHasLegalMoves(turn)) {
+        stopGame();
+        if (inCheck) announceCheckmate();
+        else announceDraw('stalemate');
+        return true;
+    }
+
+    const drawReason = getDrawReason();
+    if (drawReason) {
+        stopGame();
+        announceDraw(drawReason);
+        return true;
+    }
+    return false;
+}
+
+// The single place where a move is applied, for both the player and Loki.
 function executeMove(from, move, promoPiece = 'Q') {
     saveGameState();
     currentHint = null;
+    hasFirstMoveBeenMade = true;
 
-    if (!hasFirstMoveBeenMade) {
-        hasFirstMoveBeenMade = true;
-    }
-
-    const [fr, fc] = from;
-    const piece = boardState[fr][fc];
-    if (piece[1] !== 'P' || (move.r !== 0 && move.r !== 7)) promoPiece = 'Q';
+    const piece = boardState[from[0]][from[1]];
+    const promotionPiece = isPromotionMove(piece, move.r) ? promoPiece : 'Q';
 
     // Notation must be computed on the position before the move.
-    const moveNotation = moveToSAN(boardState, from, move, promoPiece, castlingRights, enPassantTarget);
-    const result = applyMove(boardState, from, move, promoPiece, castlingRights);
-    const isCapture = result.isCapture;
+    const notation = moveToSAN(boardState, from, move, promotionPiece, castlingRights, enPassantTarget);
+    const result = applyMove(boardState, from, move, promotionPiece, castlingRights);
 
     boardState = result.state;
     castlingRights = result.castlingRights;
     enPassantTarget = result.enPassantTarget;
     halfmoveClock = result.resetsHalfmoveClock ? 0 : halfmoveClock + 1;
 
-    updateMoveLog(moveNotation);
+    moveHistory.push(notation);
+    rebuildMoveLogUI();
     updateScoreDisplay();
-
-    if (isClockActive && clockIncrement > 0) {
-        if (turn === 'w') whiteTime += clockIncrement;
-        else blackTime += clockIncrement;
-        updateClockUI();
-    }
-
+    addClockIncrement(turn);
     checkAndAnnounceOpening();
 
-    turn = turn === 'w' ? 'b' : 'w';
+    turn = opponent(turn);
     updateClockUI();
     positionHistory.push(positionKey(boardState, turn, castlingRights, enPassantTarget));
 
-    const hasLegalMoves = playerHasLegalMoves(turn);
     const inCheck = isKingInCheck(turn, boardState);
-    const infoEl = document.getElementById('info');
+    playMoveSound(inCheck, result.isCapture);
 
-    if (inCheck) playSound('check');
-    else if (isCapture) playSound('capture');
-    else playSound('move');
-
-    if (!hasLegalMoves) {
-        stopAutoplay();
-        clearInterval(clockInterval);
-        isClockActive = false;
-        const isAI = document.getElementById('mode').value === 'ai';
-        if (inCheck) {
-            setGameResult(turn === 'w' ? '0-1' : '1-0', 'checkmate');
-            infoEl.textContent = `Game Over! ${turn === 'w' ? 'Black' : 'White'} won!`;
-            if (isAI) {
-                if (turn === 'b') triggerGameOver(true, "Checkmate! You won!");
-                else triggerGameOver(false, "Good attempt! Better luck next time!");
-            } else {
-                triggerGameOver(true, `${turn === 'w' ? 'Black' : 'White'} won by Checkmate!`);
-            }
-        } else {
-            setGameResult('1/2-1/2', 'stalemate');
-            infoEl.textContent = "Game Over! Draw by Stalemate.";
-            triggerGameOver(false, "Game ended in a Stalemate!");
-        }
-    } else if (getDrawReason()) {
-        const reason = getDrawReason();
-        stopAutoplay();
-        clearInterval(clockInterval);
-        isClockActive = false;
-        setGameResult('1/2-1/2', reason);
-        infoEl.textContent = `Game Over! Draw by ${reason}.`;
-        triggerGameOver(false, `Game ended in a draw by ${reason}!`);
-    } else {
-        infoEl.textContent = `Turn: ${turn === 'w' ? 'White' : 'Black'}${inCheck ? ' (CHECK!)' : ''}${isDrunkAI ? ' (Loki is drunk 🍹)' : ''}`;
-        
-        if (isAutoplayActive) {
-            setTimeout(() => triggerAIMove(turn === 'w'), 600);
-        } else {
-            const isAI = document.getElementById('mode').value === 'ai';
-            if (isAI && turn === 'b') setTimeout(() => triggerAIMove(false), 250);
-        }
+    if (!endGameIfOver(inCheck)) {
+        showTurnInfo(inCheck);
+        scheduleNextAIMove();
     }
     drawBoard();
-}
-
-// Automatic draws other than stalemate; returns a reason or null.
-function getDrawReason() {
-    if (isInsufficientMaterial(boardState)) return "insufficient material";
-    if (halfmoveClock >= 100) return "the 50-move rule";
-    const current = positionHistory[positionHistory.length - 1];
-    if (positionHistory.filter(k => k === current).length >= 3) return "threefold repetition";
-    return null;
-}
-
-function triggerGameOver(isVictory, msg) {
-    clearInterval(clockInterval);
-    isClockActive = false;
-
-    if (isVictory) playSound('victory');
-    else playSound('defeat');
-
-    document.getElementById('gameover-title').textContent = isVictory ? "Victory!" : "Game Over";
-    document.getElementById('gameover-msg').textContent = msg;
-    document.getElementById('gameover-modal').style.display = 'flex';
-    if (isVictory) launchConfetti();
-}
-
-function closeGameOverModal() {
-    document.getElementById('gameover-modal').style.display = 'none';
-    resetGame();
-}
-
-function launchConfetti() {
-    const canvas = document.getElementById('confetti-canvas');
-    const ctx = canvas.getContext('2d');
-    canvas.width = 480; canvas.height = 480;
-    
-    let particles = [];
-    for (let i = 0; i < 80; i++) {
-        particles.push({
-            x: Math.random() * canvas.width,
-            y: Math.random() * canvas.height - canvas.height,
-            color: ['#f0d9b5', '#7b9652', '#00f2fe', '#e74c3c', '#f1c40f', '#ff007f'][Math.floor(Math.random() * 6)],
-            size: Math.random() * 8 + 4,
-            speedY: Math.random() * 3 + 2,
-            speedX: Math.random() * 2 - 1
-        });
-    }
-
-    function render() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        particles.forEach(p => {
-            ctx.fillStyle = p.color;
-            ctx.fillRect(p.x, p.y, p.size, p.size);
-            p.y += p.speedY; p.x += p.speedX;
-        });
-        if (particles.some(p => p.y < canvas.height)) requestAnimationFrame(render);
-        else ctx.clearRect(0, 0, canvas.width, canvas.height);
-    }
-    render();
-}
-
-function triggerAIMove(forceMaster = false) {
-    if (aiReady && stockfish) {
-        const fen = boardToFEN();
-        
-        let depth = 8, movetime = 1000, skillLevel = 20;
-
-        if (forceMaster) {
-            depth = 18; movetime = 2500; skillLevel = 20;
-            lastExecutingAIType = "GM Loki";
-        } else if (isDrunkAI) {
-            depth = 1; movetime = 200; skillLevel = 0;
-            isDrunkAI = false;
-            lastExecutingAIType = "Drunk Loki 🍹";
-        } else {
-            const diff = document.getElementById('difficulty').value;
-            lastExecutingAIType = getActiveDifficultyName();
-
-            if (diff === 'toddler') { depth = 1; movetime = 100; skillLevel = 0; }
-            else if (diff === 'puppy') { depth = 1; movetime = 150; skillLevel = 3; }
-            else if (diff === 'loki') { depth = 3; movetime = 400; skillLevel = 7; }
-            else if (diff === 'senior') { depth = 12; movetime = 1500; skillLevel = 20; }
-            else if (diff === 'gm') { depth = 18; movetime = 3000; skillLevel = 20; }
-        }
-
-        isAIThinking = true;
-
-        const aiContainer = document.getElementById('ai-log-content');
-        activeThinkingElement = document.createElement('div');
-        activeThinkingElement.className = 'ai-log-entry';
-        aiContainer.appendChild(activeThinkingElement);
-
-        updateAILogDisplay();
-
-        stockfish.postMessage("setoption name Skill Level value " + skillLevel);
-        stockfish.postMessage("position fen " + fen);
-        stockfish.postMessage(`go depth ${depth} movetime ${movetime}`);
-    } else setTimeout(() => makeFallbackAIMove(), 500);
-}
-
-function animateAIMove(moveStr) {
-    const fc = moveStr.charCodeAt(0) - 97, fr = 8 - parseInt(moveStr[1]);
-    const tc = moveStr.charCodeAt(2) - 97, tr = 8 - parseInt(moveStr[3]);
-    const promo = moveStr.length > 4 ? moveStr[4].toUpperCase() : 'Q';
-
-    const moves = getLegalMoves(fr, fc, boardState, castlingRights, enPassantTarget);
-    const move = moves.find(m => m.r === tr && m.c === tc);
-
-    if (move) {
-        animateMove(fr, fc, tr, tc, () => {
-            executeMove([fr, fc], move, promo);
-        });
-    }
-}
-
-function makeFallbackAIMove() {
-    let allMoves = [];
-    for (let r = 0; r < 8; r++) {
-        for (let c = 0; c < 8; c++) {
-            if (boardState[r][c] && boardState[r][c][0] === turn) {
-                let moves = getLegalMoves(r, c, boardState, castlingRights, enPassantTarget);
-                moves.forEach(m => allMoves.push({ from: [r, c], move: m }));
-            }
-        }
-    }
-    if (allMoves.length > 0) {
-        let choice = allMoves[Math.floor(Math.random() * allMoves.length)];
-        animateMove(choice.from[0], choice.from[1], choice.move.r, choice.move.c, () => {
-            executeMove(choice.from, choice.move);
-        });
-    }
-}
-
-function boardToFEN() {
-    // Full move number counts from 1 and goes up after every Black move.
-    return toFEN(boardState, turn, castlingRights, enPassantTarget, halfmoveClock, Math.floor(moveHistory.length / 2) + 1);
 }
 
 function playerHasLegalMoves(color) {
     return hasAnyLegalMove(color, boardState, castlingRights, enPassantTarget);
 }
+
+// Automatic draws other than stalemate; returns a reason or null.
+function getDrawReason() {
+    if (isInsufficientMaterial(boardState)) return "insufficient material";
+    if (halfmoveClock >= FIFTY_MOVE_RULE_PLIES) return "the 50-move rule";
+
+    const currentPosition = positionHistory[positionHistory.length - 1];
+    const timesSeen = positionHistory.filter(key => key === currentPosition).length;
+    if (timesSeen >= REPETITIONS_FOR_DRAW) return "threefold repetition";
+    return null;
+}
+
+function triggerGameOver(isVictory, message) {
+    stopClock();
+    playSound(isVictory ? 'victory' : 'defeat');
+
+    byId('gameover-title').textContent = isVictory ? "Victory!" : "Game Over";
+    byId('gameover-msg').textContent = message;
+    showModal('gameover-modal');
+    if (isVictory) launchConfetti();
+}
+
+function closeGameOverModal() {
+    hideModal('gameover-modal');
+    resetGame();
+}
+
+/* =====================================================================
+ * Confetti
+ * ===================================================================== */
+
+const CONFETTI_COUNT = 80;
+const CONFETTI_COLORS = ['#f0d9b5', '#7b9652', '#00f2fe', '#e74c3c', '#f1c40f', '#ff007f'];
+
+function createConfettiPiece(canvas) {
+    return {
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height - canvas.height,   // starts above the board
+        color: pickRandom(CONFETTI_COLORS),
+        size: Math.random() * 8 + 4,
+        speedY: Math.random() * 3 + 2,
+        speedX: Math.random() * 2 - 1
+    };
+}
+
+function launchConfetti() {
+    const canvas = byId('confetti-canvas');
+    const context = canvas.getContext('2d');
+    canvas.width = BOARD_SIZE_PX;
+    canvas.height = BOARD_SIZE_PX;
+
+    const confetti = Array.from({ length: CONFETTI_COUNT }, () => createConfettiPiece(canvas));
+
+    // Draws frames until every piece has fallen below the board.
+    function renderFrame() {
+        context.clearRect(0, 0, canvas.width, canvas.height);
+        for (const piece of confetti) {
+            context.fillStyle = piece.color;
+            context.fillRect(piece.x, piece.y, piece.size, piece.size);
+            piece.y += piece.speedY;
+            piece.x += piece.speedX;
+        }
+        if (confetti.some(piece => piece.y < canvas.height)) requestAnimationFrame(renderFrame);
+        else context.clearRect(0, 0, canvas.width, canvas.height);
+    }
+    renderFrame();
+}
+
+/* =====================================================================
+ * Stockfish engine (Web Worker, spoken to over UCI)
+ * ===================================================================== */
+
+function startEngineSearch(search) {
+    stockfish.postMessage("setoption name Skill Level value " + search.skill);
+    stockfish.postMessage("position fen " + boardToFEN());
+    stockfish.postMessage(`go depth ${search.depth} movetime ${search.moveTime}`);
+}
+
+function describeAdvantage(centipawns) {
+    const leader = centipawns > 0 ? 'White' : 'Black';
+    const size = Math.abs(centipawns);
+    if (size > DECISIVE_ADVANTAGE_CP) return `${leader} has a decisive winning advantage.`;
+    if (size > STRONG_ADVANTAGE_CP) return `${leader} has a strong tactical advantage.`;
+    if (size > SLIGHT_ADVANTAGE_CP) return `${leader} is slightly better.`;
+    return "Position is evenly balanced.";
+}
+
+// Score and plain-language description from an "info" line, from White's point of view.
+function evaluationFromInfo(line) {
+    if (isDrunkAI) {
+        return { score: "🍹 Drunk Eval", desc: "Loki is dizzy from the drink and plays randomly!" };
+    }
+
+    // Stockfish scores from the side to move, so flip the sign when Black is to move.
+    const whitePerspective = turn === 'b' ? -1 : 1;
+
+    const mateMatch = line.match(/score mate (-?\d+)/);
+    if (mateMatch) {
+        const movesToMate = parseInt(mateMatch[1], 10) * whitePerspective;
+        const winner = movesToMate > 0 ? 'White' : 'Black';
+        return { score: `Mate in ${Math.abs(movesToMate)}`, desc: `${winner} has forced Checkmate!` };
+    }
+
+    const centipawnMatch = line.match(/score cp (-?\d+)/);
+    if (centipawnMatch) {
+        const centipawns = parseInt(centipawnMatch[1], 10) * whitePerspective;
+        const pawns = (centipawns / 100).toFixed(2);
+        return { score: (centipawns >= 0 ? "+" : "") + pawns, desc: describeAdvantage(centipawns) };
+    }
+
+    return { score: "", desc: "" };
+}
+
+function handleEngineInfo(line) {
+    const evaluation = evaluationFromInfo(line);
+
+    const bestLineMatch = line.match(/ pv (.*)/);
+    let bestLine = "";
+    if (bestLineMatch && bestLineMatch[1]) {
+        const firstMoves = bestLineMatch[1].split(' ').slice(0, BEST_LINE_PREVIEW_MOVES).join(' ');
+        bestLine = `Best line: ${firstMoves}...`;
+    }
+
+    currentTurnAIAnalysis = { score: evaluation.score, desc: evaluation.desc, pv: bestLine };
+    if (isAIThinking && !isHintRequest) updateAILogDisplay();
+}
+
+function handleEngineBestMove(line) {
+    const moveStr = line.split(' ')[1];
+    isAIThinking = false;
+
+    if (isHintRequest) {
+        isHintRequest = false;
+        setHintButtonBusy(false);
+        showHintMove(moveStr);
+        return;
+    }
+
+    // In autoplay Loki explains White's moves too, as it plays them for the player.
+    if (isAutoplayActive && turn === 'w') {
+        showSpeechBubble(generateMoveReason(moveStr, "Loki"));
+    }
+    appendAIFinalMove(moveStr);
+    if (moveStr) animateAIMove(moveStr);
+}
+
+function handleEngineMessage(event) {
+    const line = typeof event === 'object' ? event.data : event;
+    if (line === 'readyok' || line === 'uciok') aiReady = true;
+    if (line.startsWith('info depth')) handleEngineInfo(line);
+    if (line.startsWith('bestmove')) handleEngineBestMove(line);
+}
+
+function initStockfish() {
+    try {
+        // Stockfish 19 (lite, single-threaded WASM), served from this repository.
+        // Needs no cross-origin isolation headers, so it works on GitHub Pages.
+        stockfish = new Worker('engine/stockfish-19-lite-single.js');
+        stockfish.onerror = function (error) {
+            console.warn("Engine failed to start, using random fallback moves:", error.message || error);
+            stockfish = null;
+            aiReady = false;
+        };
+        stockfish.onmessage = handleEngineMessage;
+        stockfish.postMessage("uci");
+        stockfish.postMessage("isready");
+    } catch (error) {
+        console.warn("Engine worker could not be created:", error);
+        stockfish = null;
+    }
+}
+
+// Picks the search settings for this move and records which Loki is playing it.
+function chooseAISearch(forceMaster) {
+    if (forceMaster) {
+        lastExecutingAIType = "GM Loki";
+        return ANALYSIS_SEARCH;
+    }
+    if (isDrunkAI) {
+        // Drunk Loki plays only one bad move.
+        isDrunkAI = false;
+        lastExecutingAIType = DRUNK_LOKI_NAME;
+        return DRUNK_SEARCH;
+    }
+    lastExecutingAIType = getActiveDifficultyName();
+    return getActiveDifficultySearch();
+}
+
+function triggerAIMove(forceMaster = false) {
+    if (!aiReady || !stockfish) {
+        setTimeout(makeFallbackAIMove, FALLBACK_MOVE_DELAY_MS);
+        return;
+    }
+
+    const search = chooseAISearch(forceMaster);
+    isAIThinking = true;
+    activeThinkingElement = createAILogEntry();
+    updateAILogDisplay();
+    startEngineSearch(search);
+}
+
+function animateAIMove(moveStr) {
+    const { fromRow, fromCol, toRow, toCol, promotion } = parseUCIMove(moveStr);
+    const moves = getLegalMoves(fromRow, fromCol, boardState, castlingRights, enPassantTarget);
+    const move = moves.find(candidate => candidate.r === toRow && candidate.c === toCol);
+    if (!move) return;
+
+    animateMove(fromRow, fromCol, toRow, toCol, () => {
+        executeMove([fromRow, fromCol], move, promotion);
+    });
+}
+
+// Plays a random legal move when the engine is not available.
+function makeFallbackAIMove() {
+    const allMoves = getAllLegalMoves(turn, boardState, castlingRights, enPassantTarget);
+    if (allMoves.length === 0) return;
+
+    const choice = pickRandom(allMoves);
+    animateMove(choice.from[0], choice.from[1], choice.move.r, choice.move.c, () => {
+        executeMove(choice.from, choice.move);
+    });
+}
+
+function boardToFEN() {
+    // Full move number counts from 1 and goes up after every Black move.
+    const fullmoveNumber = Math.floor(moveHistory.length / 2) + 1;
+    return toFEN(boardState, turn, castlingRights, enPassantTarget, halfmoveClock, fullmoveNumber);
+}
+
+/* =====================================================================
+ * Start-up
+ * ===================================================================== */
 
 initStockfish();
 initParticles();
