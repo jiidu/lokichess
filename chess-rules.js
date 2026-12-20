@@ -12,95 +12,213 @@
 (function (root) {
     'use strict';
 
+    const BOARD_SIZE = 8;
     const FILES = 'abcdefgh';
-    const KNIGHT_STEPS = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
-    const KING_STEPS = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
-    const ROOK_DIRS = [[-1,0],[1,0],[0,-1],[0,1]];
-    const BISHOP_DIRS = [[-1,-1],[-1,1],[1,-1],[1,1]];
 
-    const inBounds = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
-    const opponent = color => (color === 'w' ? 'b' : 'w');
-    const cloneBoard = state => state.map(row => [...row]);
-    const toAlgebraic = (r, c) => FILES[c] + (8 - r);
+    // Rows as seen from each side; row 0 is rank 8 (Black's back rank).
+    const BACK_RANK_ROW = { w: 7, b: 0 };
+    const PAWN_START_ROW = { w: 6, b: 1 };
+    const PAWN_DIRECTION = { w: -1, b: 1 };
+
+    // Columns of the king and rooks at the start, and where castling puts them.
+    const KING_START_COL = 4;
+    const KINGSIDE_ROOK_COL = 7;
+    const QUEENSIDE_ROOK_COL = 0;
+    const KINGSIDE_KING_TARGET_COL = 6;
+    const KINGSIDE_ROOK_TARGET_COL = 5;
+    const QUEENSIDE_KING_TARGET_COL = 2;
+    const QUEENSIDE_ROOK_TARGET_COL = 3;
+
+    const PROMOTION_PIECES = ['Q', 'R', 'B', 'N'];
+    const DEFAULT_PROMOTION = 'Q';
+
+    // Plies a pawn moves on its double step; used to detect an en passant chance.
+    const DOUBLE_PAWN_STEP = 2;
+
+    const KNIGHT_STEPS = [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]];
+    const KING_STEPS = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
+    const ROOK_DIRECTIONS = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+    const BISHOP_DIRECTIONS = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+
+    // Corner square of each castling right; a move from or to it ends that right.
+    const CASTLING_CORNERS = [
+        { row: 7, col: 7, right: 'wK' },
+        { row: 7, col: 0, right: 'wQ' },
+        { row: 0, col: 7, right: 'bK' },
+        { row: 0, col: 0, right: 'bQ' }
+    ];
+
+    const pieceColor = piece => piece[0];
+    const pieceType = piece => piece[1];
+
+    function inBounds(row, col) {
+        return row >= 0 && row < BOARD_SIZE && col >= 0 && col < BOARD_SIZE;
+    }
+
+    function opponent(color) {
+        return color === 'w' ? 'b' : 'w';
+    }
+
+    function cloneBoard(state) {
+        return state.map(row => [...row]);
+    }
+
+    function toAlgebraic(row, col) {
+        return FILES[col] + (BOARD_SIZE - row);
+    }
+
+    function isPromotion(piece, move) {
+        const lastRow = BOARD_SIZE - 1;
+        return pieceType(piece) === 'P' && (move.r === 0 || move.r === lastRow);
+    }
+
+    // Calls visit(row, col, piece) for every occupied square.
+    function forEachPiece(state, visit) {
+        for (let row = 0; row < BOARD_SIZE; row++) {
+            for (let col = 0; col < BOARD_SIZE; col++) {
+                const piece = state[row][col];
+                if (piece) visit(row, col, piece);
+            }
+        }
+    }
 
     /* ---------- Move generation ---------- */
 
-    // Moves for the piece on (r, c), ignoring checks and castling.
-    function getPseudoMoves(r, c, state, epTarget) {
-        const piece = state[r][c];
-        if (!piece) return [];
-        const color = piece[0], type = piece[1], moves = [];
-        const addMove = (tr, tc) => {
-            if (!inBounds(tr, tc)) return false;
-            const target = state[tr][tc];
-            if (target && target[0] === color) return false;
-            moves.push({ r: tr, c: tc, type: 'normal' });
-            return !target;
-        };
+    function getPawnMoves(row, col, color, state, enPassantTarget) {
+        const moves = [];
+        const direction = PAWN_DIRECTION[color];
+        const oneStepRow = row + direction;
 
-        if (type === 'P') {
-            const dir = color === 'w' ? -1 : 1, startRow = color === 'w' ? 6 : 1;
-            if (inBounds(r + dir, c) && !state[r + dir][c]) {
-                moves.push({ r: r + dir, c, type: 'normal' });
-                if (r === startRow && !state[r + 2 * dir][c]) moves.push({ r: r + 2 * dir, c, type: 'normal' });
+        if (inBounds(oneStepRow, col) && !state[oneStepRow][col]) {
+            moves.push({ r: oneStepRow, c: col, type: 'normal' });
+
+            const twoStepRow = row + 2 * direction;
+            if (row === PAWN_START_ROW[color] && !state[twoStepRow][col]) {
+                moves.push({ r: twoStepRow, c: col, type: 'normal' });
             }
-            for (const dc of [-1, 1]) {
-                const tr = r + dir, tc = c + dc;
-                if (!inBounds(tr, tc)) continue;
-                const target = state[tr][tc];
-                if (target && target[0] !== color) moves.push({ r: tr, c: tc, type: 'normal' });
-                else if (!target && epTarget && epTarget[0] === tr && epTarget[1] === tc) {
-                    const victim = state[r][tc];
-                    if (victim === opponent(color) + 'P') moves.push({ r: tr, c: tc, type: 'enPassant' });
-                }
+        }
+
+        for (const sideStep of [-1, 1]) {
+            const targetRow = oneStepRow;
+            const targetCol = col + sideStep;
+            if (!inBounds(targetRow, targetCol)) continue;
+
+            const target = state[targetRow][targetCol];
+            if (target && pieceColor(target) !== color) {
+                moves.push({ r: targetRow, c: targetCol, type: 'normal' });
+                continue;
             }
-        } else if (type === 'N') {
-            KNIGHT_STEPS.forEach(([dr, dc]) => addMove(r + dr, c + dc));
-        } else if (type === 'K') {
-            KING_STEPS.forEach(([dr, dc]) => addMove(r + dr, c + dc));
-        } else {
-            const dirs = [];
-            if (type === 'R' || type === 'Q') dirs.push(...ROOK_DIRS);
-            if (type === 'B' || type === 'Q') dirs.push(...BISHOP_DIRS);
-            dirs.forEach(([dr, dc]) => {
-                let tr = r + dr, tc = c + dc;
-                while (addMove(tr, tc)) { tr += dr; tc += dc; }
-            });
+
+            const isEnPassantSquare = !target && enPassantTarget &&
+                enPassantTarget[0] === targetRow && enPassantTarget[1] === targetCol;
+            // The pawn captured en passant stands beside us, not on the target square.
+            const victim = state[row][targetCol];
+            if (isEnPassantSquare && victim === opponent(color) + 'P') {
+                moves.push({ r: targetRow, c: targetCol, type: 'enPassant' });
+            }
         }
         return moves;
     }
 
-    // True if any piece of attackerColor attacks (r, c). Works for empty squares too,
-    // so it is also correct for the squares a castling king passes through.
-    function isSquareAttacked(r, c, attackerColor, state) {
-        if (!inBounds(r, c)) return false;
-        // Pawns attack diagonally forward from their own point of view.
-        const pawnRow = attackerColor === 'w' ? r + 1 : r - 1;
-        for (const dc of [-1, 1]) {
-            if (inBounds(pawnRow, c + dc) && state[pawnRow][c + dc] === attackerColor + 'P') return true;
+    // Single steps (knight, king): each target is taken if empty or an enemy piece.
+    function getStepMoves(row, col, color, state, steps) {
+        const moves = [];
+        for (const [rowStep, colStep] of steps) {
+            const targetRow = row + rowStep;
+            const targetCol = col + colStep;
+            if (!inBounds(targetRow, targetCol)) continue;
+
+            const target = state[targetRow][targetCol];
+            if (!target || pieceColor(target) !== color) {
+                moves.push({ r: targetRow, c: targetCol, type: 'normal' });
+            }
         }
-        for (const [dr, dc] of KNIGHT_STEPS) {
-            if (inBounds(r + dr, c + dc) && state[r + dr][c + dc] === attackerColor + 'N') return true;
+        return moves;
+    }
+
+    // Sliding pieces (rook, bishop, queen): go along each direction until blocked.
+    function getSlidingMoves(row, col, color, state, directions) {
+        const moves = [];
+        for (const [rowStep, colStep] of directions) {
+            let targetRow = row + rowStep;
+            let targetCol = col + colStep;
+            while (inBounds(targetRow, targetCol)) {
+                const target = state[targetRow][targetCol];
+                if (target && pieceColor(target) === color) break;
+
+                moves.push({ r: targetRow, c: targetCol, type: 'normal' });
+                if (target) break;
+
+                targetRow += rowStep;
+                targetCol += colStep;
+            }
         }
-        for (const [dr, dc] of KING_STEPS) {
-            if (inBounds(r + dr, c + dc) && state[r + dr][c + dc] === attackerColor + 'K') return true;
+        return moves;
+    }
+
+    // Moves for the piece on (row, col), ignoring checks and castling.
+    function getPseudoMoves(row, col, state, enPassantTarget) {
+        const piece = state[row][col];
+        if (!piece) return [];
+
+        const color = pieceColor(piece);
+        switch (pieceType(piece)) {
+            case 'P': return getPawnMoves(row, col, color, state, enPassantTarget);
+            case 'N': return getStepMoves(row, col, color, state, KNIGHT_STEPS);
+            case 'K': return getStepMoves(row, col, color, state, KING_STEPS);
+            case 'R': return getSlidingMoves(row, col, color, state, ROOK_DIRECTIONS);
+            case 'B': return getSlidingMoves(row, col, color, state, BISHOP_DIRECTIONS);
+            case 'Q': return getSlidingMoves(row, col, color, state, [...ROOK_DIRECTIONS, ...BISHOP_DIRECTIONS]);
+            default: return [];
         }
-        const slides = (dirs, types) => dirs.some(([dr, dc]) => {
-            let tr = r + dr, tc = c + dc;
-            while (inBounds(tr, tc)) {
-                const p = state[tr][tc];
-                if (p) return p[0] === attackerColor && types.includes(p[1]);
-                tr += dr; tc += dc;
+    }
+
+    // True if a slider of one of the given types attacks (row, col) along any direction.
+    function isAttackedBySlider(row, col, attackerColor, state, directions, attackerTypes) {
+        return directions.some(([rowStep, colStep]) => {
+            let checkRow = row + rowStep;
+            let checkCol = col + colStep;
+            while (inBounds(checkRow, checkCol)) {
+                const piece = state[checkRow][checkCol];
+                if (piece) {
+                    return pieceColor(piece) === attackerColor && attackerTypes.includes(pieceType(piece));
+                }
+                checkRow += rowStep;
+                checkCol += colStep;
             }
             return false;
         });
-        return slides(ROOK_DIRS, 'RQ') || slides(BISHOP_DIRS, 'BQ');
+    }
+
+    function isAttackedByStepper(row, col, attackerPiece, state, steps) {
+        return steps.some(([rowStep, colStep]) => {
+            const checkRow = row + rowStep;
+            const checkCol = col + colStep;
+            return inBounds(checkRow, checkCol) && state[checkRow][checkCol] === attackerPiece;
+        });
+    }
+
+    // True if any piece of attackerColor attacks (row, col). Works for empty squares too,
+    // so it is also correct for the squares a castling king passes through.
+    function isSquareAttacked(row, col, attackerColor, state) {
+        if (!inBounds(row, col)) return false;
+
+        // An attacking pawn stands one row behind the square, from its own point of view.
+        const pawnRow = row - PAWN_DIRECTION[attackerColor];
+        const attackedByPawn = [-1, 1].some(sideStep =>
+            inBounds(pawnRow, col + sideStep) && state[pawnRow][col + sideStep] === attackerColor + 'P');
+
+        return attackedByPawn ||
+            isAttackedByStepper(row, col, attackerColor + 'N', state, KNIGHT_STEPS) ||
+            isAttackedByStepper(row, col, attackerColor + 'K', state, KING_STEPS) ||
+            isAttackedBySlider(row, col, attackerColor, state, ROOK_DIRECTIONS, 'RQ') ||
+            isAttackedBySlider(row, col, attackerColor, state, BISHOP_DIRECTIONS, 'BQ');
     }
 
     function findKing(color, state) {
-        for (let r = 0; r < 8; r++) {
-            for (let c = 0; c < 8; c++) {
-                if (state[r][c] === color + 'K') return [r, c];
+        for (let row = 0; row < BOARD_SIZE; row++) {
+            for (let col = 0; col < BOARD_SIZE; col++) {
+                if (state[row][col] === color + 'K') return [row, col];
             }
         }
         return null;
@@ -112,157 +230,213 @@
         return isSquareAttacked(king[0], king[1], opponent(color), state);
     }
 
-    // Legal moves for the piece on (r, c), including castling.
-    function getLegalMoves(r, c, state, cRights, epTarget) {
-        const piece = state[r][c];
+    // Plays the move on a copy of the board and checks that it does not leave our king in check.
+    function leavesKingSafe(fromRow, fromCol, move, color, state) {
+        const board = cloneBoard(state);
+        if (move.type === 'enPassant') board[fromRow][move.c] = '';
+        board[move.r][move.c] = board[fromRow][fromCol];
+        board[fromRow][fromCol] = '';
+        return !isKingInCheck(color, board);
+    }
+
+    // Castling moves for a king on its start square: rook in place, path empty,
+    // and the king neither in check nor passing through or landing on an attacked square.
+    function getCastlingMoves(color, state, castlingRights) {
+        const rank = BACK_RANK_ROW[color];
+        const row = state[rank];
+        const rook = color + 'R';
+        const enemy = opponent(color);
+        const isSafe = col => !isSquareAttacked(rank, col, enemy, state);
+        const moves = [];
+
+        const kingsideOpen = row[KINGSIDE_ROOK_COL] === rook &&
+            !row[KINGSIDE_ROOK_TARGET_COL] && !row[KINGSIDE_KING_TARGET_COL];
+        if (castlingRights[color + 'K'] && kingsideOpen &&
+            isSafe(KINGSIDE_ROOK_TARGET_COL) && isSafe(KINGSIDE_KING_TARGET_COL)) {
+            moves.push({ r: rank, c: KINGSIDE_KING_TARGET_COL, type: 'castleK' });
+        }
+
+        // On the queenside the b-file square must also be empty, but it may be attacked.
+        const queensideOpen = row[QUEENSIDE_ROOK_COL] === rook &&
+            !row[QUEENSIDE_ROOK_COL + 1] && !row[QUEENSIDE_KING_TARGET_COL] && !row[QUEENSIDE_ROOK_TARGET_COL];
+        if (castlingRights[color + 'Q'] && queensideOpen &&
+            isSafe(QUEENSIDE_ROOK_TARGET_COL) && isSafe(QUEENSIDE_KING_TARGET_COL)) {
+            moves.push({ r: rank, c: QUEENSIDE_KING_TARGET_COL, type: 'castleQ' });
+        }
+        return moves;
+    }
+
+    // Legal moves for the piece on (row, col), including castling.
+    function getLegalMoves(row, col, state, castlingRights, enPassantTarget) {
+        const piece = state[row][col];
         if (!piece) return [];
-        const color = piece[0];
-        const legal = [];
 
-        getPseudoMoves(r, c, state, epTarget).forEach(m => {
-            const temp = cloneBoard(state);
-            if (m.type === 'enPassant') temp[r][m.c] = '';
-            temp[m.r][m.c] = temp[r][c];
-            temp[r][c] = '';
-            if (!isKingInCheck(color, temp)) legal.push(m);
-        });
+        const color = pieceColor(piece);
+        const legal = getPseudoMoves(row, col, state, enPassantTarget)
+            .filter(move => leavesKingSafe(row, col, move, color, state));
 
-        const rank = color === 'w' ? 7 : 0;
-        if (piece[1] === 'K' && cRights && r === rank && c === 4 && !isKingInCheck(color, state)) {
-            const enemy = opponent(color);
-            const rook = color + 'R';
-            const row = state[rank];
-            if (cRights[color + 'K'] && row[7] === rook && !row[5] && !row[6] &&
-                !isSquareAttacked(rank, 5, enemy, state) && !isSquareAttacked(rank, 6, enemy, state)) {
-                legal.push({ r: rank, c: 6, type: 'castleK' });
-            }
-            if (cRights[color + 'Q'] && row[0] === rook && !row[1] && !row[2] && !row[3] &&
-                !isSquareAttacked(rank, 3, enemy, state) && !isSquareAttacked(rank, 2, enemy, state)) {
-                legal.push({ r: rank, c: 2, type: 'castleQ' });
-            }
+        const kingOnStartSquare = pieceType(piece) === 'K' &&
+            row === BACK_RANK_ROW[color] && col === KING_START_COL;
+        if (kingOnStartSquare && castlingRights && !isKingInCheck(color, state)) {
+            legal.push(...getCastlingMoves(color, state, castlingRights));
         }
         return legal;
     }
 
-    // Every legal move for one side: [{ from: [r, c], move }].
-    function getAllLegalMoves(color, state, cRights, epTarget) {
+    // Every legal move for one side: [{ from: [row, col], move }].
+    function getAllLegalMoves(color, state, castlingRights, enPassantTarget) {
         const all = [];
-        for (let r = 0; r < 8; r++) {
-            for (let c = 0; c < 8; c++) {
-                if (state[r][c] && state[r][c][0] === color) {
-                    getLegalMoves(r, c, state, cRights, epTarget).forEach(move => all.push({ from: [r, c], move }));
-                }
+        forEachPiece(state, (row, col, piece) => {
+            if (pieceColor(piece) !== color) return;
+            for (const move of getLegalMoves(row, col, state, castlingRights, enPassantTarget)) {
+                all.push({ from: [row, col], move });
             }
-        }
+        });
         return all;
     }
 
-    function hasAnyLegalMove(color, state, cRights, epTarget) {
-        for (let r = 0; r < 8; r++) {
-            for (let c = 0; c < 8; c++) {
-                if (state[r][c] && state[r][c][0] === color &&
-                    getLegalMoves(r, c, state, cRights, epTarget).length > 0) return true;
+    // Stops at the first legal move found, so it is cheaper than getAllLegalMoves.
+    function hasAnyLegalMove(color, state, castlingRights, enPassantTarget) {
+        for (let row = 0; row < BOARD_SIZE; row++) {
+            for (let col = 0; col < BOARD_SIZE; col++) {
+                const piece = state[row][col];
+                if (piece && pieceColor(piece) === color &&
+                    getLegalMoves(row, col, state, castlingRights, enPassantTarget).length > 0) {
+                    return true;
+                }
             }
         }
         return false;
     }
 
-    const isPromotion = (piece, move) => piece[1] === 'P' && (move.r === 0 || move.r === 7);
-
     /* ---------- Applying moves ---------- */
 
-    // Returns the position after the move without changing the inputs.
-    function applyMove(state, from, move, promoPiece, cRights) {
-        const [fr, fc] = from;
-        const { r: tr, c: tc, type } = move;
-        const board = cloneBoard(state);
-        const piece = board[fr][fc];
-        const color = piece[0];
-        const rights = { ...cRights };
+    function moveCastlingRook(board, rank, color, moveType) {
+        if (moveType === 'castleK') {
+            board[rank][KINGSIDE_ROOK_COL] = '';
+            board[rank][KINGSIDE_ROOK_TARGET_COL] = color + 'R';
+        } else if (moveType === 'castleQ') {
+            board[rank][QUEENSIDE_ROOK_COL] = '';
+            board[rank][QUEENSIDE_ROOK_TARGET_COL] = color + 'R';
+        }
+    }
 
-        let captured = board[tr][tc];
-        if (type === 'enPassant') { captured = board[fr][tc]; board[fr][tc] = ''; }
-        if (type === 'castleK') { board[fr][7] = ''; board[fr][5] = color + 'R'; }
-        if (type === 'castleQ') { board[fr][0] = ''; board[fr][3] = color + 'R'; }
-
-        board[tr][tc] = isPromotion(piece, move) ? color + (promoPiece || 'Q') : piece;
-        board[fr][fc] = '';
-
-        if (piece[1] === 'K') { rights[color + 'K'] = false; rights[color + 'Q'] = false; }
+    function updateCastlingRights(castlingRights, piece, from, to) {
+        const rights = { ...castlingRights };
+        const color = pieceColor(piece);
+        if (pieceType(piece) === 'K') {
+            rights[color + 'K'] = false;
+            rights[color + 'Q'] = false;
+        }
         // A rook leaving its corner, or anything landing on a corner (a capture), ends that right.
-        const corners = { '7,7': 'wK', '7,0': 'wQ', '0,7': 'bK', '0,0': 'bQ' };
-        [[fr, fc], [tr, tc]].forEach(([r, c]) => {
-            const key = corners[r + ',' + c];
-            if (key) rights[key] = false;
-        });
+        for (const corner of CASTLING_CORNERS) {
+            const touchesCorner = [from, to].some(([row, col]) => row === corner.row && col === corner.col);
+            if (touchesCorner) rights[corner.right] = false;
+        }
+        return rights;
+    }
 
-        const enPassantTarget = (piece[1] === 'P' && Math.abs(tr - fr) === 2) ? [(fr + tr) / 2, fc] : null;
+    // Returns the position after the move without changing the inputs.
+    function applyMove(state, from, move, promotionPiece, castlingRights) {
+        const [fromRow, fromCol] = from;
+        const { r: toRow, c: toCol, type } = move;
+        const board = cloneBoard(state);
+        const piece = board[fromRow][fromCol];
+        const color = pieceColor(piece);
+
+        let captured = board[toRow][toCol];
+        if (type === 'enPassant') {
+            captured = board[fromRow][toCol];
+            board[fromRow][toCol] = '';
+        }
+        moveCastlingRook(board, fromRow, color, type);
+
+        board[toRow][toCol] = isPromotion(piece, move)
+            ? color + (promotionPiece || DEFAULT_PROMOTION)
+            : piece;
+        board[fromRow][fromCol] = '';
+
+        const isDoublePawnPush = pieceType(piece) === 'P' && Math.abs(toRow - fromRow) === DOUBLE_PAWN_STEP;
+        const enPassantTarget = isDoublePawnPush ? [(fromRow + toRow) / 2, fromCol] : null;
 
         return {
             state: board,
-            castlingRights: rights,
+            castlingRights: updateCastlingRights(castlingRights, piece, from, [toRow, toCol]),
             enPassantTarget,
             piece,
             captured: captured || '',
             isCapture: !!captured,
-            resetsHalfmoveClock: piece[1] === 'P' || !!captured
+            resetsHalfmoveClock: pieceType(piece) === 'P' || !!captured
         };
     }
 
     /* ---------- Notation ---------- */
 
+    // File, rank or full square needed to tell this piece apart from others that
+    // could make the same move (Nbd2, R1a3, Qh4e1); empty when there are none.
+    function getDisambiguation(state, from, move, castlingRights, enPassantTarget) {
+        const [fromRow, fromCol] = from;
+        const piece = state[fromRow][fromCol];
+        const rivals = [];
+
+        forEachPiece(state, (row, col, other) => {
+            const isSameSquare = row === fromRow && col === fromCol;
+            if (isSameSquare || other !== piece) return;
+            const reachesTarget = getLegalMoves(row, col, state, castlingRights, enPassantTarget)
+                .some(rivalMove => rivalMove.r === move.r && rivalMove.c === move.c);
+            if (reachesTarget) rivals.push([row, col]);
+        });
+
+        if (rivals.length === 0) return '';
+        if (!rivals.some(([, col]) => col === fromCol)) return FILES[fromCol];
+        if (!rivals.some(([row]) => row === fromRow)) return String(BOARD_SIZE - fromRow);
+        return toAlgebraic(fromRow, fromCol);
+    }
+
+    // SAN without the check or mate suffix.
+    function moveToBareSAN(state, from, move, promotionPiece, castlingRights, enPassantTarget) {
+        if (move.type === 'castleK') return 'O-O';
+        if (move.type === 'castleQ') return 'O-O-O';
+
+        const [fromRow, fromCol] = from;
+        const piece = state[fromRow][fromCol];
+        const isCapture = !!state[move.r][move.c] || move.type === 'enPassant';
+        const target = toAlgebraic(move.r, move.c);
+
+        if (pieceType(piece) === 'P') {
+            const captureFile = isCapture ? FILES[fromCol] + 'x' : '';
+            const promotion = isPromotion(piece, move) ? '=' + (promotionPiece || DEFAULT_PROMOTION) : '';
+            return captureFile + target + promotion;
+        }
+
+        const disambiguation = getDisambiguation(state, from, move, castlingRights, enPassantTarget);
+        return pieceType(piece) + disambiguation + (isCapture ? 'x' : '') + target;
+    }
+
     // Standard Algebraic Notation for a legal move, e.g. exd5, Nbd2, e8=Q+, O-O#.
-    function moveToSAN(state, from, move, promoPiece, cRights, epTarget) {
-        const [fr, fc] = from;
-        const piece = state[fr][fc];
-        const color = piece[0], type = piece[1];
-        let san;
+    function moveToSAN(state, from, move, promotionPiece, castlingRights, enPassantTarget) {
+        const san = moveToBareSAN(state, from, move, promotionPiece, castlingRights, enPassantTarget);
 
-        if (move.type === 'castleK') san = 'O-O';
-        else if (move.type === 'castleQ') san = 'O-O-O';
-        else {
-            const isCapture = !!state[move.r][move.c] || move.type === 'enPassant';
-            const target = toAlgebraic(move.r, move.c);
-            if (type === 'P') {
-                san = (isCapture ? FILES[fc] + 'x' : '') + target;
-                if (isPromotion(piece, move)) san += '=' + (promoPiece || 'Q');
-            } else {
-                // Other pieces of the same kind that could also reach the target square.
-                const rivals = [];
-                for (let r = 0; r < 8; r++) {
-                    for (let c = 0; c < 8; c++) {
-                        if ((r !== fr || c !== fc) && state[r][c] === piece &&
-                            getLegalMoves(r, c, state, cRights, epTarget).some(m => m.r === move.r && m.c === move.c)) {
-                            rivals.push([r, c]);
-                        }
-                    }
-                }
-                let disambiguation = '';
-                if (rivals.length) {
-                    if (!rivals.some(([, c]) => c === fc)) disambiguation = FILES[fc];
-                    else if (!rivals.some(([r]) => r === fr)) disambiguation = String(8 - fr);
-                    else disambiguation = toAlgebraic(fr, fc);
-                }
-                san = type + disambiguation + (isCapture ? 'x' : '') + target;
-            }
-        }
+        const after = applyMove(state, from, move, promotionPiece, castlingRights);
+        const enemy = opponent(pieceColor(state[from[0]][from[1]]));
+        if (!isKingInCheck(enemy, after.state)) return san;
 
-        const after = applyMove(state, from, move, promoPiece, cRights);
-        const enemy = opponent(color);
-        if (isKingInCheck(enemy, after.state)) {
-            san += hasAnyLegalMove(enemy, after.state, after.castlingRights, after.enPassantTarget) ? '+' : '#';
-        }
-        return san;
+        const enemyCanMove = hasAnyLegalMove(enemy, after.state, after.castlingRights, after.enPassantTarget);
+        return san + (enemyCanMove ? '+' : '#');
     }
 
     // Find the legal move matching a SAN string (used for tests and opening validation).
-    function sanToMove(san, state, turn, cRights, epTarget) {
-        const clean = s => s.replace(/[+#!?]/g, '');
-        for (const { from, move } of getAllLegalMoves(turn, state, cRights, epTarget)) {
-            const promos = isPromotion(state[from[0]][from[1]], move) ? ['Q', 'R', 'B', 'N'] : [undefined];
-            for (const promo of promos) {
-                if (clean(moveToSAN(state, from, move, promo, cRights, epTarget)) === clean(san)) {
-                    return { from, move, promo };
+    function sanToMove(san, state, turn, castlingRights, enPassantTarget) {
+        const stripAnnotations = text => text.replace(/[+#!?]/g, '');
+        const wanted = stripAnnotations(san);
+
+        for (const { from, move } of getAllLegalMoves(turn, state, castlingRights, enPassantTarget)) {
+            const piece = state[from[0]][from[1]];
+            const promotions = isPromotion(piece, move) ? PROMOTION_PIECES : [undefined];
+            for (const promotion of promotions) {
+                const candidate = moveToSAN(state, from, move, promotion, castlingRights, enPassantTarget);
+                if (stripAnnotations(candidate) === wanted) {
+                    return { from, move, promo: promotion };
                 }
             }
         }
@@ -271,51 +445,87 @@
 
     /* ---------- FEN ---------- */
 
-    function toFEN(state, turn, cRights, epTarget, halfmoveClock = 0, fullmoveNumber = 1) {
-        const rows = state.map(row => {
-            let out = '', empty = 0;
-            row.forEach(p => {
-                if (!p) { empty++; return; }
-                if (empty) { out += empty; empty = 0; }
-                out += p[0] === 'w' ? p[1] : p[1].toLowerCase();
-            });
-            return out + (empty || '');
-        });
-
-        // Only advertise castling rights that still make sense on the board; the
-        // Switcharoo and Revolver extras can move kings and rooks without a move.
-        let castling = '';
-        if (state[7][4] === 'wK') {
-            if (cRights.wK && state[7][7] === 'wR') castling += 'K';
-            if (cRights.wQ && state[7][0] === 'wR') castling += 'Q';
+    // One board row in FEN: white pieces upper case, black lower case, runs of empty squares as digits.
+    function rowToFEN(row) {
+        let text = '';
+        let emptyCount = 0;
+        for (const piece of row) {
+            if (!piece) {
+                emptyCount++;
+                continue;
+            }
+            if (emptyCount) {
+                text += emptyCount;
+                emptyCount = 0;
+            }
+            const letter = pieceType(piece);
+            text += pieceColor(piece) === 'w' ? letter : letter.toLowerCase();
         }
-        if (state[0][4] === 'bK') {
-            if (cRights.bK && state[0][7] === 'bR') castling += 'k';
-            if (cRights.bQ && state[0][0] === 'bR') castling += 'q';
-        }
+        return text + (emptyCount || '');
+    }
 
-        const ep = epTarget ? toAlgebraic(epTarget[0], epTarget[1]) : '-';
-        return `${rows.join('/')} ${turn} ${castling || '-'} ${ep} ${halfmoveClock} ${fullmoveNumber}`;
+    // Only advertise castling rights that still make sense on the board; the
+    // Switcharoo and Revolver extras can move kings and rooks without a move.
+    function castlingToFEN(state, castlingRights) {
+        let text = '';
+        for (const color of ['w', 'b']) {
+            const rank = BACK_RANK_ROW[color];
+            if (state[rank][KING_START_COL] !== color + 'K') continue;
+
+            const rook = color + 'R';
+            const kingsideLetter = color === 'w' ? 'K' : 'k';
+            const queensideLetter = color === 'w' ? 'Q' : 'q';
+            if (castlingRights[color + 'K'] && state[rank][KINGSIDE_ROOK_COL] === rook) text += kingsideLetter;
+            if (castlingRights[color + 'Q'] && state[rank][QUEENSIDE_ROOK_COL] === rook) text += queensideLetter;
+        }
+        return text || '-';
+    }
+
+    function toFEN(state, turn, castlingRights, enPassantTarget, halfmoveClock = 0, fullmoveNumber = 1) {
+        const placement = state.map(rowToFEN).join('/');
+        const castling = castlingToFEN(state, castlingRights);
+        const enPassant = enPassantTarget ? toAlgebraic(enPassantTarget[0], enPassantTarget[1]) : '-';
+        return `${placement} ${turn} ${castling} ${enPassant} ${halfmoveClock} ${fullmoveNumber}`;
+    }
+
+    function parseFENRow(rankText) {
+        const row = [];
+        for (const char of rankText) {
+            if (/\d/.test(char)) {
+                const emptyCount = Number(char);
+                for (let i = 0; i < emptyCount; i++) row.push('');
+            } else {
+                const color = char === char.toUpperCase() ? 'w' : 'b';
+                row.push(color + char.toUpperCase());
+            }
+        }
+        return row;
     }
 
     function parseFEN(fen) {
-        const [placement, turn = 'w', castling = '-', ep = '-', half = '0', full = '1'] = fen.trim().split(/\s+/);
-        const state = placement.split('/').map(rank => {
-            const row = [];
-            for (const ch of rank) {
-                if (/\d/.test(ch)) for (let i = 0; i < +ch; i++) row.push('');
-                else row.push((ch === ch.toUpperCase() ? 'w' : 'b') + ch.toUpperCase());
-            }
-            return row;
-        });
-        if (state.length !== 8 || state.some(row => row.length !== 8)) throw new Error('Invalid FEN: ' + fen);
+        const fields = fen.trim().split(/\s+/);
+        const [placement, turn = 'w', castling = '-', enPassant = '-', halfmove = '0', fullmove = '1'] = fields;
+
+        const state = placement.split('/').map(parseFENRow);
+        const isValidShape = state.length === BOARD_SIZE && state.every(row => row.length === BOARD_SIZE);
+        if (!isValidShape) throw new Error('Invalid FEN: ' + fen);
+
+        const enPassantTarget = enPassant === '-'
+            ? null
+            : [BOARD_SIZE - parseInt(enPassant[1], 10), FILES.indexOf(enPassant[0])];
+
         return {
             state,
             turn,
-            castlingRights: { wK: castling.includes('K'), wQ: castling.includes('Q'), bK: castling.includes('k'), bQ: castling.includes('q') },
-            enPassantTarget: ep === '-' ? null : [8 - parseInt(ep[1], 10), FILES.indexOf(ep[0])],
-            halfmoveClock: parseInt(half, 10) || 0,
-            fullmoveNumber: parseInt(full, 10) || 1
+            castlingRights: {
+                wK: castling.includes('K'),
+                wQ: castling.includes('Q'),
+                bK: castling.includes('k'),
+                bQ: castling.includes('q')
+            },
+            enPassantTarget,
+            halfmoveClock: parseInt(halfmove, 10) || 0,
+            fullmoveNumber: parseInt(fullmove, 10) || 1
         };
     }
 
@@ -323,41 +533,56 @@
 
     // Position identity for threefold repetition (FIDE: same placement, side to move,
     // castling rights and en passant possibility).
-    function positionKey(state, turn, cRights, epTarget) {
-        let ep = '-';
-        if (epTarget) {
-            const canCapture = getAllLegalMoves(turn, state, cRights, epTarget).some(m => m.move.type === 'enPassant');
-            if (canCapture) ep = toAlgebraic(epTarget[0], epTarget[1]);
+    function positionKey(state, turn, castlingRights, enPassantTarget) {
+        let enPassant = '-';
+        if (enPassantTarget) {
+            const canCaptureEnPassant = getAllLegalMoves(turn, state, castlingRights, enPassantTarget)
+                .some(({ move }) => move.type === 'enPassant');
+            if (canCaptureEnPassant) enPassant = toAlgebraic(enPassantTarget[0], enPassantTarget[1]);
         }
-        return toFEN(state, turn, cRights, null).split(' ').slice(0, 3).join(' ') + ' ' + ep;
+        const placementTurnAndCastling = toFEN(state, turn, castlingRights, null).split(' ').slice(0, 3).join(' ');
+        return placementTurnAndCastling + ' ' + enPassant;
     }
 
     // Neither side can ever checkmate: K v K, K+minor v K, or only same-coloured bishops.
     function isInsufficientMaterial(state) {
-        const minors = [];
-        for (let r = 0; r < 8; r++) {
-            for (let c = 0; c < 8; c++) {
-                const p = state[r][c];
-                if (!p || p[1] === 'K') continue;
-                if (p[1] === 'P' || p[1] === 'R' || p[1] === 'Q') return false;
-                minors.push({ type: p[1], squareColor: (r + c) % 2 });
+        const minorPieces = [];
+        let hasMatingMaterial = false;
+
+        forEachPiece(state, (row, col, piece) => {
+            const type = pieceType(piece);
+            if (type === 'K') return;
+            if (type === 'P' || type === 'R' || type === 'Q') {
+                hasMatingMaterial = true;
+                return;
             }
-        }
-        if (minors.length <= 1) return true;
-        return minors.every(m => m.type === 'B') && minors.every(m => m.squareColor === minors[0].squareColor);
+            minorPieces.push({ type, squareColor: (row + col) % 2 });
+        });
+
+        if (hasMatingMaterial) return false;
+        if (minorPieces.length <= 1) return true;
+
+        const onlyBishops = minorPieces.every(minor => minor.type === 'B');
+        const allOnSameColor = minorPieces.every(minor => minor.squareColor === minorPieces[0].squareColor);
+        return onlyBishops && allOnSameColor;
     }
 
     /* ---------- Testing helper ---------- */
 
     // Counts leaf nodes of the legal move tree; compared against published perft values.
-    function perft(state, turn, cRights, epTarget, depth) {
+    function perft(state, turn, castlingRights, enPassantTarget, depth) {
         if (depth === 0) return 1;
+
         let nodes = 0;
-        for (const { from, move } of getAllLegalMoves(turn, state, cRights, epTarget)) {
-            const promos = isPromotion(state[from[0]][from[1]], move) ? ['Q', 'R', 'B', 'N'] : ['Q'];
-            for (const promo of promos) {
-                if (depth === 1) { nodes++; continue; }
-                const next = applyMove(state, from, move, promo, cRights);
+        for (const { from, move } of getAllLegalMoves(turn, state, castlingRights, enPassantTarget)) {
+            const piece = state[from[0]][from[1]];
+            const promotions = isPromotion(piece, move) ? PROMOTION_PIECES : [DEFAULT_PROMOTION];
+            for (const promotion of promotions) {
+                if (depth === 1) {
+                    nodes++;
+                    continue;
+                }
+                const next = applyMove(state, from, move, promotion, castlingRights);
                 nodes += perft(next.state, opponent(turn), next.castlingRights, next.enPassantTarget, depth - 1);
             }
         }
@@ -365,13 +590,29 @@
     }
 
     const api = {
-        toAlgebraic, opponent, cloneBoard,
-        getPseudoMoves, isSquareAttacked, findKing, isKingInCheck,
-        getLegalMoves, getAllLegalMoves, hasAnyLegalMove,
-        applyMove, moveToSAN, sanToMove,
-        toFEN, parseFEN, positionKey, isInsufficientMaterial, perft
+        toAlgebraic,
+        opponent,
+        cloneBoard,
+        getPseudoMoves,
+        isSquareAttacked,
+        findKing,
+        isKingInCheck,
+        getLegalMoves,
+        getAllLegalMoves,
+        hasAnyLegalMove,
+        applyMove,
+        moveToSAN,
+        sanToMove,
+        toFEN,
+        parseFEN,
+        positionKey,
+        isInsufficientMaterial,
+        perft
     };
 
-    if (typeof module !== 'undefined' && module.exports) module.exports = api;
-    else Object.assign(root, api);
+    if (typeof module !== 'undefined' && module.exports) {
+        module.exports = api;
+    } else {
+        Object.assign(root, api);
+    }
 })(typeof window !== 'undefined' ? window : globalThis);
