@@ -17,7 +17,7 @@ This guide is for developers who want to understand, run or change LokiChess. Fo
 
 ## Overview
 
-LokiChess is a single-page browser chess game by JP Hakoluoto with no dependencies to install (v0.9.2). It is one `index.html`, a rules engine (`chess-rules.js`) and an openings data file, with Stockfish 19 as the AI opponent. It is served as static files from GitHub Pages at [lokichess.com](https://lokichess.com). License: GPL-3.0-or-later with additional attribution terms (see [LICENSE](LICENSE)).
+LokiChess is a single-page browser chess game by JP Hakoluoto with no dependencies to install (v0.9.3). It is one `index.html`, a rules engine (`chess-rules.js`) and an openings data file, with Stockfish 19 as the AI opponent. It is served as static files from GitHub Pages at [lokichess.com](https://lokichess.com). License: GPL-3.0-or-later with additional attribution terms (see [LICENSE](LICENSE)).
 
 Features:
 
@@ -37,7 +37,7 @@ There is no framework and no build step: plain HTML, CSS and ES6+ JavaScript run
 | Dependency | Location | Used for | Notes |
 | --- | --- | --- | --- |
 | [Stockfish.js 19](https://github.com/nmrugg/stockfish.js) (lite, single-threaded WASM) | `engine/stockfish-19-lite-single.{js,wasm}` (~1.9 MB) | AI moves, evaluation, hints | Started as a Web Worker and spoken to over UCI. Needs no cross-origin isolation headers, so it runs on GitHub Pages. Needs iOS 16+ or a comparable modern browser |
-| Piece images (Cburnett) | `chess_images/pieces/*.svg` | Board pieces | URLs in `PIECE_IMAGES` |
+| Piece images (Cburnett) | `chess_images/pieces/*.svg` | Board pieces | Paths built by `pieceImageUrl()` |
 | Music | `chess_music/*.mp3` (8 files, ~38 MB) | Background music | |
 | Node.js 18+ | development only | `npm test` | No npm packages are installed |
 
@@ -49,7 +49,7 @@ To upgrade the engine, take the `stockfish-NN-lite-single.js` and `.wasm` files 
 
 ## Repository structure
 
-The UI lives in `index.html` (about 2,500 lines): CSS at the top, then the markup, then one inline `<script>` holding the game logic. The chess rules live in `chess-rules.js`, which has no DOM access and is shared with the tests.
+The UI lives in `index.html` (about 2,900 lines): CSS at the top, then the markup, then one inline `<script>` holding the game logic. The script starts with named constants (difficulty levels, timings, sizes) and the game state, then one section per feature, each headed by a `/* ==== */` comment. The chess rules live in `chess-rules.js`, which has no DOM access and is shared with the tests.
 
 ```
 lokichess/
@@ -129,20 +129,21 @@ Debugging tips:
 
 ## Key modules
 
-The script is organised by feature. Approximate line numbers refer to `index.html` at v0.9.2.
+The script is organised by feature. Approximate line numbers refer to `index.html` at v0.9.3.
 
 | Area | Main functions | Lines |
 | --- | --- | --- |
-| Settings | `saveSettings`, `loadSettings`, `onDifficultyChange` | 1000–1075 |
-| Clock | `initClocks`, `startClockTimer`, `updateClockUI`, `handleTimeout` | 1076–1174 |
-| Effects and audio | `initParticles`, `playSound`, `changeMusicTrack`, `playRandomTrack` | 1175–1371 |
-| Openings | `checkAndAnnounceOpening`, `showSpeechBubble` | 1372–1425 |
-| Extras | `offerDrink`, `activateSwitcharoo`, `executeSwitcharoo`, `activateRevolver` | 1488–1547 |
-| Engine (Stockfish) | `initStockfish`, `triggerAIMove`, `animateAIMove`, `makeFallbackAIMove`, `boardToFEN` | 1607–1695, 2519–2606 |
-| Game lifecycle | `resetGame`, `saveGameState`, `undoMove`, `requestHint` | 1696–1867 |
-| Move log export | `buildPGN`, `copyMoveLog`, `downloadMoveLog`, `setGameResult` | 1951–2036 |
-| Rendering and input | `drawBoard`, `startDrag`, `endDrag`, `handleSquareClick`, `animateMove` | 2043–2367 |
-| Move execution | `executeMove`, `selectPromotion`, `getDrawReason`, `triggerGameOver` | 2368–2488 |
+| Constants, state and helpers | `DIFFICULTY_LEVELS`, `byId`, `parseUCIMove`, `addAILogMessage` | 965–1187 |
+| Settings | `SETTINGS_FIELDS`, `saveSettings`, `loadSettings`, `onDifficultyChange` | 1188–1249 |
+| Clock | `initClocks`, `tickClock`, `updateClockUI`, `handleTimeout` | 1250–1350 |
+| Effects and audio | `initParticles`, `TONE_EFFECTS`, `playSound`, `changeMusicTrack`, `playRandomTrack` | 1351–1611 |
+| Openings and menus | `checkAndAnnounceOpening`, `findOpening`, `showSpeechBubble` | 1612–1719 |
+| Extras | `offerDrink`, `executeSwitcharoo`, `activateRevolver`, `fireRevolver` | 1720–1840 |
+| Game lifecycle | `resetGame`, `saveGameState`, `undoMove`, `requestHint` | 1841–2098 |
+| Move log and export | `rebuildMoveLogUI`, `buildPGN`, `copyMoveLog`, `downloadMoveLog` | 2099–2267 |
+| Rendering and input | `drawBoard`, `startDrag`, `endDrag`, `handleSquareClick`, `playPlayerMove` | 2268–2543 |
+| Move execution | `executeMove`, `endGameIfOver`, `getDrawReason`, `triggerGameOver` | 2544–2725 |
+| Engine (Stockfish) | `initStockfish`, `handleEngineMessage`, `triggerAIMove`, `animateAIMove`, `boardToFEN` | 2726–2893 |
 
 ### Rules engine (`chess-rules.js`)
 
@@ -172,7 +173,7 @@ The rules engine checks the human side and validates Stockfish's moves; Stockfis
 
 ### Stockfish integration
 
-`triggerAIMove()` sends `setoption name Skill Level`, `position fen <boardToFEN()>` and `go depth D movetime T`. `info depth` lines update the evaluation panel; the `bestmove` line either shows a hint or is played through `animateAIMove()` → `executeMove()`.
+The search settings live in `DIFFICULTY_LEVELS`, `ANALYSIS_SEARCH` and `DRUNK_SEARCH` at the top of the script. `triggerAIMove()` sends `setoption name Skill Level`, `position fen <boardToFEN()>` and `go depth D movetime T`. `info depth` lines update the evaluation panel; the `bestmove` line either shows a hint or is played through `animateAIMove()` → `executeMove()`.
 
 | Level | Key | Depth | Move time | Skill |
 | --- | --- | --- | --- | --- |
@@ -209,7 +210,7 @@ Every push to `main` runs the tests and, if they pass, deploys the whole reposit
 
 **Branching.** Work is done on `dev` and merged to `main` through pull requests. Merging to `main` is the release.
 
-**Versioning.** The version string is hard-coded in the header (`<span class="version">v0.9.2</span>`), and repeated in `package.json` and in the JSON-LD `softwareVersion`. Bump them by hand in the same commit as the change and put the version in the commit message (e.g. "Improved mobile controls, v0.8.12").
+**Versioning.** The version string is hard-coded in the header (`<span class="version">v0.9.3</span>`), and repeated in `package.json` and in the JSON-LD `softwareVersion`. Bump them by hand in the same commit as the change and put the version in the commit message (e.g. "Improved mobile controls, v0.8.12").
 
 **Manual test checklist before merging to `main`:**
 
@@ -236,13 +237,13 @@ Code conventions:
 - Coordinates are `[row, col]` with row 0 = rank 8; use `toAlgebraic(r, c)` for display.
 - Call `saveGameState()` before any board change so undo keeps working.
 - New state that undo must restore goes into both `saveGameState()` and `undoMove()`.
-- New settings must be added to both `saveSettings()` and `loadSettings()`.
+- New settings go into `SETTINGS_FIELDS`; `saveSettings()` and `loadSettings()` read that list.
 
 ## Known issues
 
 | Issue | Where | Effect | Suggested fix |
 | --- | --- | --- | --- |
-| Switcharoo and Revolver can create positions that are illegal in chess (pawns on the back rank, the side not to move in check) | `executeSwitcharoo`, `handleSquareClick` | Stockfish's behaviour in such positions is undefined; it may play odd moves or stop answering | Reject swaps that create illegal positions, or restart the engine with `ucinewgame` afterwards |
+| Switcharoo and Revolver can create positions that are illegal in chess (pawns on the back rank, the side not to move in check) | `executeSwitcharoo`, `fireRevolver` | Stockfish's behaviour in such positions is undefined; it may play odd moves or stop answering | Reject swaps that create illegal positions, or restart the engine with `ucinewgame` afterwards |
 | Draws by repetition and the 50-move rule are applied automatically, not claimed | `getDrawReason` | Differs from over-the-board rules, where a player must claim them | Offer a "Claim draw" button instead |
 | Music is ~38 MB of MP3 in Git history | `chess_music/` | Clones are large; every replaced track grows the history | Re-encode at a lower bitrate, or move to Git LFS (needs `lfs: true` in the deploy checkout) |
 | The default engine is the lite network | `engine/` | Weaker than full Stockfish 19, still far beyond human strength | The full single-threaded build is ~99 MB, too large for a quick page load |

@@ -1,6 +1,6 @@
 {
   "name": "lokichess",
-  "version": "0.9.2",
+  "version": "0.9.3",
   "private": true,
   "description": "LokiChess - an open source browser chess game by JP Hakoluoto",
   "author": "JP Hakoluoto",
