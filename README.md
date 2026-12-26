@@ -3,7 +3,7 @@ LokiChess - an open source chess game with a few twists, created by **JP Hakoluo
 
 **Play now: https://lokichess.com**
 
-More games by me: [Jiidu Games](https://jiidu.github.io/games/).
+More games by me: [jiidusoft](https://jiidu.github.io/games/).
 
 ## Features
 
