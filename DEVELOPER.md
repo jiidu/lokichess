@@ -17,7 +17,7 @@ This guide is for developers who want to understand, run or change LokiChess. Fo
 
 ## Overview
 
-LokiChess is a single-page browser chess game by JP Hakoluoto with no dependencies to install (v0.9.3). It is one `index.html`, a rules engine (`chess-rules.js`) and an openings data file, with Stockfish 19 as the AI opponent. It is served as static files from GitHub Pages at [lokichess.com](https://lokichess.com). License: GPL-3.0-or-later with additional attribution terms (see [LICENSE](LICENSE)).
+LokiChess is a single-page browser chess game by JP Hakoluoto with no dependencies to install (v0.9.4). It is one `index.html`, a rules engine (`chess-rules.js`) and an openings data file, with Stockfish 19 as the AI opponent. It is served as static files from GitHub Pages at [lokichess.com](https://lokichess.com). License: GPL-3.0-or-later with additional attribution terms (see [LICENSE](LICENSE)).
 
 Features:
 
@@ -129,7 +129,7 @@ Debugging tips:
 
 ## Key modules
 
-The script is organised by feature. Approximate line numbers refer to `index.html` at v0.9.3.
+The script is organised by feature. Approximate line numbers refer to `index.html` at v0.9.4.
 
 | Area | Main functions | Lines |
 | --- | --- | --- |
@@ -210,7 +210,7 @@ Every push to `main` runs the tests and, if they pass, deploys the whole reposit
 
 **Branching.** Work is done on `dev` and merged to `main` through pull requests. Merging to `main` is the release.
 
-**Versioning.** The version string is hard-coded in the header (`<span class="version">v0.9.3</span>`), and repeated in `package.json` and in the JSON-LD `softwareVersion`. Bump them by hand in the same commit as the change and put the version in the commit message (e.g. "Improved mobile controls, v0.8.12").
+**Versioning.** The version string is hard-coded in the header (`<span class="version">v0.9.4</span>`), and repeated in `package.json` and in the JSON-LD `softwareVersion`. Bump them by hand in the same commit as the change and put the version in the commit message (e.g. "Improved mobile controls, v0.8.12").
 
 **Manual test checklist before merging to `main`:**
 

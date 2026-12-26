@@ -3,6 +3,8 @@ LokiChess - an open source chess game with a few twists, created by **JP Hakoluo
 
 **Play now: https://lokichess.com**
 
+More games by me: [Jiidu Games](https://jiidu.github.io/games/).
+
 ## Features
 
 - Play chess in your browser against Loki, a Stockfish 19 AI with five difficulty levels, or against a friend

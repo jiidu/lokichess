@@ -38,7 +38,7 @@
     <!-- Open Graph / social sharing -->
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="LokiChess">
-    <meta property="og:title" content="LokiChess – Free Online Chess vs Stockfish">
+    <meta property="og:title" content="LokiChess – Free Online Chess vs Stockfish by JP Hakoluoto">
     <meta property="og:description" content="Play chess in your browser against Loki, a Stockfish-powered AI with five difficulty levels. Open source chess game by JP Hakoluoto.">
     <meta property="og:url" content="https://lokichess.com/">
     <meta property="og:image" content="https://lokichess.com/chess_images/logo1.png">
@@ -46,7 +46,7 @@
     <meta property="og:locale" content="en_US">
     <meta property="article:author" content="JP Hakoluoto">
     <meta name="twitter:card" content="summary">
-    <meta name="twitter:title" content="LokiChess – Free Online Chess vs Stockfish">
+    <meta name="twitter:title" content="LokiChess – Free Online Chess vs Stockfish by JP Hakoluoto">
     <meta name="twitter:description" content="Play chess in your browser against Loki, a Stockfish-powered AI. Open source, by JP Hakoluoto.">
     <meta name="twitter:image" content="https://lokichess.com/chess_images/logo1.png">
 
@@ -69,17 +69,19 @@
         "playMode": ["SinglePlayer", "MultiPlayer"],
         "inLanguage": "en",
         "isAccessibleForFree": true,
-        "softwareVersion": "0.9.3",
+        "softwareVersion": "0.9.4",
         "license": "https://www.gnu.org/licenses/gpl-3.0.html",
         "codeRepository": "https://github.com/jiidu/lokichess",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
         "author": {
             "@type": "Person",
+            "@id": "https://jiidu.github.io/games/#author",
             "name": "JP Hakoluoto",
-            "url": "https://github.com/jiidu"
+            "url": "https://jiidu.github.io/games/",
+            "sameAs": ["https://github.com/jiidu"]
         },
-        "creator": { "@type": "Person", "name": "JP Hakoluoto" },
-        "copyrightHolder": { "@type": "Person", "name": "JP Hakoluoto" },
+        "creator": { "@id": "https://jiidu.github.io/games/#author" },
+        "copyrightHolder": { "@id": "https://jiidu.github.io/games/#author" },
         "copyrightYear": 2026
     }
     </script>
@@ -719,7 +721,7 @@
 <header class="header">
     <h1>LokiChess</h1>
     <img src="chess_images/logo1.png" alt="LokiChess logo – chess game by JP Hakoluoto" class="header-logo" onerror="this.style.display='none'">
-    <span class="version">v0.9.3</span>
+    <span class="version">v0.9.4</span>
 </header>
 
 <section class="visually-hidden" aria-label="About LokiChess">
@@ -818,6 +820,9 @@
                             </div>
                             <div class="credits-row">
                                 <span class="credits-label">License:</span> <a href="https://github.com/jiidu/lokichess/blob/main/LICENSE" target="_blank" rel="noopener" class="credits-link">GPL-3.0</a>
+                            </div>
+                            <div class="credits-row">
+                                <span class="credits-label">More games by me:</span> <a href="https://jiidu.github.io/games/" target="_blank" rel="noopener" class="credits-link">Jiidu Games</a>
                             </div>
                         </div>
                         <div class="confirm-btns" style="margin-top: 16px;">
