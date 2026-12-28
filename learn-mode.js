@@ -123,9 +123,16 @@ async function getTurnAnalysis(position) {
  * The coached game
  * ===================================================================== */
 
+// The toolbar button: starts learning, or goes back to the mode chosen in the settings.
+function toggleLearnMode() {
+    requestReset(isLearnMode() ? byId('mode').value : 'learn');
+}
+
 // Called by resetGame() in every mode; leaves the panel hidden outside the learn mode.
 function resetLearnMode() {
     document.body.classList.toggle('learn-mode', isLearnMode());
+    byId('learn-btn').classList.toggle('active-btn', isLearnMode());
+    byId('learn-btn').setAttribute('aria-pressed', isLearnMode());
     activeExercise = null;
     suspendedGame = null;
     pendingMistake = null;

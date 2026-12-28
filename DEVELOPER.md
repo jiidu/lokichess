@@ -93,7 +93,7 @@ All game state is held in top-level `let` variables rather than in a class or st
 | `gameResult`, `gameTermination` | `'1-0'` \| `'0-1'` \| `'1/2-1/2'` \| `'*'`, string | Set by `setGameResult()` when a game ends; used in the exported move log |
 | `extrasLog` | `[{ply, text}]` | Switcharoo and Revolver events, exported as PGN comments |
 | `gameStateHistory` | array of snapshots | Written by `saveGameState()` before every change; drives undo |
-| `activeMode` | `'ai'` \| `'pvp'` \| `'learn'` | Mode of the running game; set from the menu by `resetGame()` |
+| `activeMode` | `'ai'` \| `'pvp'` \| `'learn'` | Mode of the running game; set by `confirmReset()`. The settings menu picks `ai` or `pvp`, the 🎓 button (`toggleLearnMode()`) `learn`, which is not saved |
 | `engineRequest` | request or `null` | The running Stockfish search, see `requestEngineSearch()` |
 | `activeExercise` | exercise or `null` | The lesson step or review position on the board in place of the game |
 | `isDrunkAI`, `isSwitcharooActive`, `isRevolverActive` | booleans | Extras modes |
@@ -246,11 +246,11 @@ Every push to `main` runs the tests and, if they pass, deploys the whole reposit
 - [ ] Checkmate, stalemate, threefold repetition, insufficient material and clock timeout end the game correctly
 - [ ] Undo in AI mode (reverts two plies) and in PvP mode, including after game over
 - [ ] Hint, autoplay start/stop, Drunk Loki, Switcharoo, Revolver
-- [ ] Learn with Loki: a blunder is questioned, Try again / Show me why / Play it anyway work, hints come in three steps, a lesson can be solved and left, and the review opens after a lost game
+- [ ] Learn with Loki: the 🎓 button starts and leaves it, a blunder is questioned, Try again / Show me why / Play it anyway work, hints come in three steps, a lesson can be solved and left, and the review opens after a lost game
 - [ ] An opening is announced (e.g. 1.e4 e5 2.Nf3 Nc6 3.Bb5 → Ruy Lopez)
 - [ ] Move Log 📋 copies the game and 💾 downloads a `.txt` file, on desktop and mobile
 - [ ] Settings persist after reload; music and sounds respect their toggles
-- [ ] Drag and tap moves on desktop, Android and iOS
+- [ ] Drag, click and tap moves on desktop, Android and iOS
 
 ## Contributing
 

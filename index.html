@@ -898,6 +898,7 @@
                 <button class="icon-btn" id="hint-btn" onclick="requestHint()" title="Get Hint">💡</button>
                 <button class="icon-btn hide-in-learn" id="autoplay-btn" onclick="requestAutoplay()" title="Autoplay">▶️</button>
                 <button class="icon-btn hide-in-learn" onclick="toggleExtraMenu()" title="Extra Features">🧪</button>
+                <button class="icon-btn" id="learn-btn" onclick="toggleLearnMode()" title="Learn with Loki" aria-label="Learn with Loki" aria-pressed="false">🎓</button>
                 <button class="icon-btn" onclick="openCreditsModal()" title="Credits">📜</button>
             </div>
         </div>
@@ -909,12 +910,11 @@
         </div>
 
         <div id="settings-panel">
-            <div class="setting-item">
+            <div class="setting-item hide-in-learn">
                 <label for="mode">Mode: </label>
-                <select id="mode" onchange="saveSettings(); requestReset();">
+                <select id="mode" onchange="saveSettings(); requestReset(this.value);">
                     <option value="ai">Player vs Loki</option>
                     <option value="pvp">Player vs Player</option>
-                    <option value="learn">Learn with Loki</option>
                 </select>
             </div>
             <div class="setting-item learn-only">
@@ -1099,8 +1099,9 @@ const GREETINGS = [
  * Game state
  * ===================================================================== */
 
-// The mode of the running game; the menu may already show the next one
+// The mode of the running game: 'ai', 'pvp' or 'learn', and the one waiting for confirmation
 let activeMode = 'ai';
+let requestedMode = 'ai';
 
 // Position
 let boardState;
@@ -1278,7 +1279,10 @@ function loadSettings() {
         for (const field of SETTINGS_FIELDS) {
             const value = settings[field.key];
             if (value === undefined) continue;
-            byId(field.elementId)[field.property] = value;
+            const element = byId(field.elementId);
+            const isUnknownOption = element.options && ![...element.options].some(option => option.value === value);
+            if (isUnknownOption) continue; // Saved by another version of the game
+            element[field.property] = value;
             if (field.onLoad) field.onLoad(value);
         }
         toggleSidePanels();
@@ -1905,18 +1909,20 @@ function fireRevolver(row, col) {
  * New game, autoplay and confirmations
  * ===================================================================== */
 
-function requestReset() {
+function requestReset(mode = activeMode) {
+    requestedMode = mode;
     showModal('confirm-modal');
 }
 
 function confirmReset(shouldReset) {
     hideModal('confirm-modal');
     if (shouldReset) {
+        activeMode = requestedMode;
         resetGame();
         return;
     }
     // The game goes on, so a mode picked in the menu does not take effect.
-    byId('mode').value = activeMode;
+    if (!isLearnMode()) byId('mode').value = activeMode;
     saveSettings();
 }
 
@@ -1945,7 +1951,6 @@ function stopAutoplay() {
 }
 
 function resetGame() {
-    activeMode = byId('mode').value;
     cancelLokisTurn();
     stopAutoplay();
     clearExtraModes();
@@ -3025,6 +3030,7 @@ function boardToFEN() {
 initStockfish();
 initParticles();
 loadSettings();
+activeMode = byId('mode').value;
 resetGame();
 </script>
 </body>

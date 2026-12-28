@@ -8,7 +8,7 @@ More games by me: [jiidusoft](https://jiidu.github.io/games/).
 ## Features
 
 - Play chess in your browser against Loki, a Stockfish 19 AI with five difficulty levels, or against a friend
-- **Learn with Loki** (Settings → Mode): Loki coaches your game, asks "are you sure?" when you slip, gives hints step by step and reviews your biggest mistakes afterwards; includes lessons from how the pieces move to forks, pins and skewers
+- **Learn with Loki** (🎓 in the menu): Loki coaches your game, asks "are you sure?" when you slip, gives hints step by step and reviews your biggest mistakes afterwards; includes lessons from how the pieces move to forks, pins and skewers
 - Live evaluation, best-line display, hints and autoplay
 - Recognises more than 100 openings, gambits and traps
 - Chess clock with Fischer increments
