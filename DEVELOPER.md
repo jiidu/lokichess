@@ -17,11 +17,11 @@ This guide is for developers who want to understand, run or change LokiChess. Fo
 
 ## Overview
 
-LokiChess is a single-page browser chess game by JP Hakoluoto with no dependencies to install (v0.9.4). It is one `index.html`, a rules engine (`chess-rules.js`) and an openings data file, with Stockfish 19 as the AI opponent. It is served as static files from GitHub Pages at [lokichess.com](https://lokichess.com). License: GPL-3.0-or-later with additional attribution terms (see [LICENSE](LICENSE)).
+LokiChess is a single-page browser chess game by JP Hakoluoto with no dependencies to install (v0.10.0). It is one `index.html`, a rules engine (`chess-rules.js`), a coaching module (`coach.js`, `learn-mode.js`) and data files for openings and lessons, with Stockfish 19 as the AI opponent. It is served as static files from GitHub Pages at [lokichess.com](https://lokichess.com). License: GPL-3.0-or-later with additional attribution terms (see [LICENSE](LICENSE)).
 
 Features:
 
-- **Game modes:** Player vs Loki (Stockfish) and local Player vs Player.
+- **Game modes:** Player vs Loki (Stockfish), local Player vs Player and Learn with Loki, a coached game with lessons and a review.
 - **AI opponent "Loki":** five difficulty levels, live evaluation and best-line display, hints, and an autoplay mode where Loki plays both sides.
 - **Opening recognition:** names the opening from a 113-entry ECO-style library, for as long as the game follows one of its lines.
 - **Full rules:** castling, en passant, promotion with under-promotion, and draws by stalemate, threefold repetition, the 50-move rule and insufficient material.
@@ -49,12 +49,15 @@ To upgrade the engine, take the `stockfish-NN-lite-single.js` and `.wasm` files 
 
 ## Repository structure
 
-The UI lives in `index.html` (about 2,900 lines): CSS at the top, then the markup, then one inline `<script>` holding the game logic. The script starts with named constants (difficulty levels, timings, sizes) and the game state, then one section per feature, each headed by a `/* ==== */` comment. The chess rules live in `chess-rules.js`, which has no DOM access and is shared with the tests.
+The UI lives in `index.html` (about 3,000 lines): CSS at the top, then the markup, then one inline `<script>` holding the game logic. The script starts with named constants (difficulty levels, timings, sizes) and the game state, then one section per feature, each headed by a `/* ==== */` comment. The chess rules live in `chess-rules.js`, which has no DOM access and is shared with the tests.
 
 ```
 lokichess/
 ├── index.html                    # UI: styles, markup, game flow, Stockfish, effects
 ├── chess-rules.js                # rules engine: move generation, SAN, FEN, draws, perft
+├── coach.js                      # coaching logic: judging moves, threats, explanations, hint ideas
+├── learn-mode.js                 # Learn with Loki interface: coach panel, lessons, review
+├── lessons.js                    # CHESS_LESSONS: lesson texts, positions and solutions
 ├── openings.js                   # CHESS_OPENINGS: SAN move string -> opening name/description
 ├── engine/                       # Stockfish.js 19 lite single-threaded build + its license
 ├── chess_images/
@@ -63,7 +66,10 @@ lokichess/
 │   └── pieces/                   # wK.svg … bP.svg
 ├── chess_music/
 │   └── music1.mp3 … music8.mp3
-├── test/rules.test.js            # perft, castling, SAN, FEN, draws, opening library
+├── test/
+│   ├── rules.test.js             # perft, castling, SAN, FEN, draws, opening library
+│   ├── coach.test.js             # coaching logic
+│   └── lessons.test.js           # every lesson step can be solved
 ├── package.json                  # only for `npm test`; no dependencies
 ├── robots.txt, sitemap.xml       # SEO
 ├── .github/workflows/static.yml  # tests, then GitHub Pages deploy
@@ -71,7 +77,7 @@ lokichess/
 └── LICENSE                       # GPL-3.0 + Section 7 additional terms
 ```
 
-`openings.js` and `chess-rules.js` are loaded with plain `<script>` tags before the main script. `CHESS_OPENINGS` and the rules functions (`getLegalMoves`, `applyMove`, `moveToSAN`, `toFEN` …) become globals; in Node.js `chess-rules.js` exports the same functions through `module.exports`. The main script ends by calling `initStockfish()`, `initParticles()`, `loadSettings()` and `resetGame()`, in that order.
+`openings.js`, `lessons.js`, `chess-rules.js`, `coach.js` and `learn-mode.js` are loaded with plain `<script>` tags before the main script. `CHESS_OPENINGS` and the rules functions (`getLegalMoves`, `applyMove`, `moveToSAN`, `toFEN` …) become globals; in Node.js `chess-rules.js` exports the same functions through `module.exports`. The main script ends by calling `initStockfish()`, `initParticles()`, `loadSettings()` and `resetGame()`, in that order.
 
 All game state is held in top-level `let` variables rather than in a class or store. The most important ones:
 
@@ -87,6 +93,9 @@ All game state is held in top-level `let` variables rather than in a class or st
 | `gameResult`, `gameTermination` | `'1-0'` \| `'0-1'` \| `'1/2-1/2'` \| `'*'`, string | Set by `setGameResult()` when a game ends; used in the exported move log |
 | `extrasLog` | `[{ply, text}]` | Switcharoo and Revolver events, exported as PGN comments |
 | `gameStateHistory` | array of snapshots | Written by `saveGameState()` before every change; drives undo |
+| `activeMode` | `'ai'` \| `'pvp'` \| `'learn'` | Mode of the running game; set from the menu by `resetGame()` |
+| `engineRequest` | request or `null` | The running Stockfish search, see `requestEngineSearch()` |
+| `activeExercise` | exercise or `null` | The lesson step or review position on the board in place of the game |
 | `isDrunkAI`, `isSwitcharooActive`, `isRevolverActive` | booleans | Extras modes |
 | `whiteTime`, `blackTime`, `clockIncrement` | seconds | Clock state |
 
@@ -129,21 +138,21 @@ Debugging tips:
 
 ## Key modules
 
-The script is organised by feature. Approximate line numbers refer to `index.html` at v0.9.4.
+The script is organised by feature. Approximate line numbers refer to `index.html` at v0.10.0.
 
 | Area | Main functions | Lines |
 | --- | --- | --- |
-| Constants, state and helpers | `DIFFICULTY_LEVELS`, `byId`, `parseUCIMove`, `addAILogMessage` | 965–1187 |
-| Settings | `SETTINGS_FIELDS`, `saveSettings`, `loadSettings`, `onDifficultyChange` | 1188–1249 |
-| Clock | `initClocks`, `tickClock`, `updateClockUI`, `handleTimeout` | 1250–1350 |
-| Effects and audio | `initParticles`, `TONE_EFFECTS`, `playSound`, `changeMusicTrack`, `playRandomTrack` | 1351–1611 |
-| Openings and menus | `checkAndAnnounceOpening`, `findOpening`, `showSpeechBubble` | 1612–1719 |
-| Extras | `offerDrink`, `executeSwitcharoo`, `activateRevolver`, `fireRevolver` | 1720–1840 |
-| Game lifecycle | `resetGame`, `saveGameState`, `undoMove`, `requestHint` | 1841–2098 |
-| Move log and export | `rebuildMoveLogUI`, `buildPGN`, `copyMoveLog`, `downloadMoveLog` | 2099–2267 |
-| Rendering and input | `drawBoard`, `startDrag`, `endDrag`, `handleSquareClick`, `playPlayerMove` | 2268–2543 |
-| Move execution | `executeMove`, `endGameIfOver`, `getDrawReason`, `triggerGameOver` | 2544–2725 |
-| Engine (Stockfish) | `initStockfish`, `handleEngineMessage`, `triggerAIMove`, `animateAIMove`, `boardToFEN` | 2726–2893 |
+| Constants, state and helpers | `DIFFICULTY_LEVELS`, `byId`, `isLearnMode`, `addAILogMessage` | 1021–1242 |
+| Settings | `SETTINGS_FIELDS`, `saveSettings`, `loadSettings`, `onDifficultyChange` | 1243–1305 |
+| Clock | `initClocks`, `tickClock`, `updateClockUI`, `handleTimeout` | 1306–1406 |
+| Effects and audio | `initParticles`, `TONE_EFFECTS`, `playSound`, `changeMusicTrack`, `playRandomTrack` | 1407–1674 |
+| Openings and menus | `checkAndAnnounceOpening`, `findOpening`, `showSpeechBubble` | 1675–1782 |
+| Extras | `offerDrink`, `executeSwitcharoo`, `activateRevolver`, `fireRevolver` | 1783–1903 |
+| Game lifecycle | `resetGame`, `saveGameState`, `undoMove`, `requestHint` | 1904–2187 |
+| Move log and export | `rebuildMoveLogUI`, `buildPGN`, `copyMoveLog`, `downloadMoveLog` | 2188–2357 |
+| Rendering and input | `drawBoard`, `startDrag`, `endDrag`, `handleSquareClick`, `playPlayerMove` | 2358–2636 |
+| Move execution | `executeMove`, `endGameIfOver`, `getDrawReason`, `triggerGameOver` | 2637–2829 |
+| Engine (Stockfish) | `initStockfish`, `requestEngineSearch`, `handleEngineMessage`, `triggerAIMove`, `animateAIMove`, `boardToFEN` | 2830–3014 |
 
 ### Rules engine (`chess-rules.js`)
 
@@ -155,6 +164,7 @@ The script is organised by feature. Approximate line numbers refer to `index.htm
 | `applyMove(state, from, move, promo, rights)` | Returns the new board, castling rights and en passant square without mutating its input |
 | `moveToSAN(...)` / `sanToMove(...)` | Standard Algebraic Notation with file for pawn captures, disambiguation (`Nbd2`, `R1a3`), `=Q`, `+` and `#` |
 | `toFEN(...)` / `parseFEN(fen)` | FEN with real halfmove and fullmove counters; castling rights are only written if king and rook are on their squares |
+| `parseUCIMove(uci)` / `uciToMove(uci, ...)` | UCI string as coordinates / as a legal `{from, move, promotion}` |
 | `positionKey(...)`, `isInsufficientMaterial(state)` | Draw detection |
 | `perft(state, turn, rights, ep, depth)` | Leaf count for testing |
 
@@ -169,11 +179,13 @@ The rules engine checks the human side and validates Stockfish's moves; Stockfis
 3. Appends the notation to `moveHistory`, refreshes the material score and adds the clock increment.
 4. Calls `checkAndAnnounceOpening()`.
 5. Switches `turn`, records the position for repetition, then detects checkmate or stalemate via `playerHasLegalMoves()` and other draws via `getDrawReason()`.
-6. Schedules the AI reply (250 ms) or the next autoplay move (600 ms).
+6. Schedules the AI reply (250 ms) or the next autoplay move (600 ms). In the learn mode `continueLearnGame()` decides instead when Loki may reply.
+
+While an exercise is on the board, `executeMove()` passes the move to `playExerciseMove()` and the game itself is not touched.
 
 ### Stockfish integration
 
-The search settings live in `DIFFICULTY_LEVELS`, `ANALYSIS_SEARCH` and `DRUNK_SEARCH` at the top of the script. `triggerAIMove()` sends `setoption name Skill Level`, `position fen <boardToFEN()>` and `go depth D movetime T`. `info depth` lines update the evaluation panel; the `bestmove` line either shows a hint or is played through `animateAIMove()` → `executeMove()`.
+The search settings live in `DIFFICULTY_LEVELS`, `ANALYSIS_SEARCH` and `DRUNK_SEARCH` at the top of the script. Every search goes through `requestEngineSearch({ fen, search, onInfo, onBestMove, onCancel })`, which sends `setoption name Skill Level`, `position fen` and `go depth D movetime T`. Stockfish runs one search at a time: a new request sends `stop` to the running one, whose late `bestmove` is ignored. Loki's moves (`triggerAIMove()`), hints and the coach's analysis each pass their own callbacks. `cancelLokisTurn()` must be called before the position is replaced (new game, undo, exercises).
 
 | Level | Key | Depth | Move time | Skill |
 | --- | --- | --- | --- | --- |
@@ -184,6 +196,19 @@ The search settings live in `DIFFICULTY_LEVELS`, `ANALYSIS_SEARCH` and `DRUNK_SE
 | GM Loki | `gm` | 18 | 3,000 ms | 20 |
 | Drunk Loki (one move) | — | 1 | 200 ms | 0 |
 | Hints and autoplay for White | — | 18 | 2,500 ms | 20 |
+| Coach analysis | — | 14 | 1,000 ms | 20 |
+
+### Learn with Loki
+
+`coach.js` holds the logic (no DOM, no engine) and `learn-mode.js` the interface. The player is always White.
+
+1. `startLearnTurn()` marks threatened pieces (beginners only) and analyses the position while the player thinks.
+2. After the player's move, `reviewPlayerMove()` analyses the new position. The difference between the two scores, limited to ±10 pawns, is the loss of the move.
+3. If the loss reaches the level's limit in `COACH_LEVELS` (beginner 200, hobbyist 100 centipawns), or a mate in one was missed, Loki waits and asks whether to retry, explain or play on.
+4. `explainMistake()` tries the rules in `MISTAKE_FINDERS` in order: allowed mate, missed mate, lost piece, fork, missed capture. If none applies, only Loki's strongest answer is shown: never add a reason that cannot be checked on the board.
+5. Mistakes of 100 centipawns or more are collected, and the three biggest become exercises after the game.
+
+Lessons and the review share one exercise mechanism (`startExercise()`); the game is suspended meanwhile. To add a lesson step, add it to `lessons.js` in the format described there; `npm test` checks that it can be solved. Solved step ids are saved in `localStorage` under `lokichess_lessons`.
 
 ### Opening library
 
@@ -199,18 +224,19 @@ After each move, as long as the game is no longer than the longest key, `checkAn
 
 Every push to `main` runs the tests and, if they pass, deploys the whole repository to GitHub Pages; there is no build step.
 
-**Automated tests.** `npm test` runs `test/rules.test.js` with Node's built-in test runner:
+**Automated tests.** `npm test` runs `test/*.test.js` with Node's built-in test runner:
 
 - perft counts for seven reference positions (start position, Kiwipete and positions 3–6 from the [Chess Programming Wiki](https://www.chessprogramming.org/Perft_Results)), which cover castling, en passant, promotion and pins;
 - regression tests for castling through attacked squares and lost castling rights;
 - SAN, FEN and draw-rule cases;
-- a replay of every line in `openings.js`.
+- a replay of every line in `openings.js`;
+- the coaching logic, and that every lesson step can be solved.
 
 **Deployment.** `.github/workflows/static.yml` runs on push to `main`, on pull requests (tests only) or by manual dispatch. The `test` job runs `npm test`; the `deploy` job, which needs it, uploads `.` as the Pages artifact and deploys it with `actions/deploy-pages`. Deployments are serialised (`concurrency: pages`, no cancellation).
 
 **Branching.** Work is done on `dev` and merged to `main` through pull requests. Merging to `main` is the release.
 
-**Versioning.** The version string is hard-coded in the header (`<span class="version">v0.9.4</span>`), and repeated in `package.json` and in the JSON-LD `softwareVersion`. Bump them by hand in the same commit as the change and put the version in the commit message (e.g. "Improved mobile controls, v0.8.12").
+**Versioning.** The version string is hard-coded in the header (`<span class="version">v0.10.0</span>`), and repeated in `package.json` and in the JSON-LD `softwareVersion`. Bump them by hand in the same commit as the change and put the version in the commit message (e.g. "Improved mobile controls, v0.8.12").
 
 **Manual test checklist before merging to `main`:**
 
@@ -220,6 +246,7 @@ Every push to `main` runs the tests and, if they pass, deploys the whole reposit
 - [ ] Checkmate, stalemate, threefold repetition, insufficient material and clock timeout end the game correctly
 - [ ] Undo in AI mode (reverts two plies) and in PvP mode, including after game over
 - [ ] Hint, autoplay start/stop, Drunk Loki, Switcharoo, Revolver
+- [ ] Learn with Loki: a blunder is questioned, Try again / Show me why / Play it anyway work, hints come in three steps, a lesson can be solved and left, and the review opens after a lost game
 - [ ] An opening is announced (e.g. 1.e4 e5 2.Nf3 Nc6 3.Bb5 → Ruy Lopez)
 - [ ] Move Log 📋 copies the game and 💾 downloads a `.txt` file, on desktop and mobile
 - [ ] Settings persist after reload; music and sounds respect their toggles
@@ -227,7 +254,7 @@ Every push to `main` runs the tests and, if they pass, deploys the whole reposit
 
 ## Contributing
 
-Fork the repo, branch from `dev`, run `npm test`, bump the version, and open a pull request to `dev`. Keep chess rules in `chess-rules.js` (pure functions, no DOM) and UI code in `index.html`.
+Fork the repo, branch from `dev`, run `npm test`, bump the version, and open a pull request to `dev`. Keep chess rules in `chess-rules.js` and coaching logic in `coach.js` (pure functions, no DOM), and UI code in `index.html` and `learn-mode.js`.
 
 LokiChess is GPL-3.0-or-later with additional terms under Section 7 (see the top of [LICENSE](LICENSE)). Forks and modified versions must keep a visible credit to the original project and its author ("Based on LokiChess by JP Hakoluoto – https://github.com/jiidu/lokichess") in the README, the source file headers and the in-game Credits view; they must be marked as modified, with the date; and they must not imply that they are the original or endorsed by the author.
 
@@ -236,7 +263,7 @@ Code conventions:
 - Pieces are two-letter codes: colour + type (`'wQ'`, `'bN'`).
 - Coordinates are `[row, col]` with row 0 = rank 8; use `toAlgebraic(r, c)` for display.
 - Call `saveGameState()` before any board change so undo keeps working.
-- New state that undo must restore goes into both `saveGameState()` and `undoMove()`.
+- New state that undo must restore goes into both `captureGameState()` and `restoreGameState()`.
 - New settings go into `SETTINGS_FIELDS`; `saveSettings()` and `loadSettings()` read that list.
 
 ## Known issues

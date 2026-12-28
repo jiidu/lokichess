@@ -69,7 +69,7 @@
         "playMode": ["SinglePlayer", "MultiPlayer"],
         "inLanguage": "en",
         "isAccessibleForFree": true,
-        "softwareVersion": "0.9.5",
+        "softwareVersion": "0.10.0",
         "license": "https://www.gnu.org/licenses/gpl-3.0.html",
         "codeRepository": "https://github.com/jiidu/lokichess",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
@@ -540,6 +540,31 @@
             border-radius: 50%; position: absolute; z-index: 1; pointer-events: none;
         }
 
+        /* Learn with Loki: the coach panel, and the player's pieces that Loki could win */
+        .threatened { box-shadow: inset 0 0 0 4px rgba(231, 76, 60, 0.85) !important; }
+
+        #coach-panel {
+            display: none; flex-direction: column; gap: 8px; width: 240px;
+            background: var(--panel-bg); border: 1px solid #45423e; border-radius: 8px;
+            padding: 12px 14px; box-sizing: border-box; font-size: 0.9rem; line-height: 1.4;
+        }
+        #coach-text { white-space: pre-line; min-height: 5.6em; color: #eee; }
+        #coach-actions { display: flex; flex-direction: column; gap: 6px; }
+        #coach-actions button { width: 100%; padding: 8px 10px; }
+        #coach-actions button:hover { background: #3d3a36; }
+        #coach-actions .primary { background: #7b9652; border-color: #7b9652; font-weight: bold; }
+        #coach-actions .primary:hover { background: #6a8246; }
+        body.theme-cyber #coach-panel { border-color: #ff007f; }
+        body.theme-glass #coach-panel { border-color: rgba(255,255,255,0.3); }
+
+        .learn-only { display: none !important; }
+        body.learn-mode .learn-only { display: flex !important; }
+        body.learn-mode .hide-in-learn { display: none !important; }
+        body.learn-mode #coach-panel { display: flex; }
+        /* The coach takes the top of the left column; the side panels get what is left of the board's height. */
+        body.learn-mode .left-slot { flex-direction: column; justify-content: flex-start; align-items: flex-end; gap: 12px; min-height: 492px; }
+        body.learn-mode #side-panel { flex: 1 0 200px; height: auto; max-height: 492px; }
+
         .icon-btn {
             background: var(--panel-bg); border: 1px solid #45423e; color: #fff;
             padding: 8px 14px; border-radius: 6px; cursor: pointer; font-size: 1.1rem;
@@ -636,6 +661,8 @@
             text-align: center;
         }
 
+        #gameover-review-btn { display: none; margin-bottom: 10px; }
+
         .gameover-box button {
             width: auto;
             min-width: 100px;
@@ -702,6 +729,11 @@
             .left-slot { order: 2; width: 100%; margin: 12px 0 0; justify-content: center; }
             #side-panel { width: 492px; height: auto; }
             #side-panel .panel-box { height: 220px; flex: none; }
+            #coach-panel { width: 492px; font-size: 1.05rem; }
+            #coach-actions { flex-flow: row wrap; }
+            #coach-actions button { width: auto; flex: 1 0 140px; font-size: 0.95rem; text-align: center; }
+            body.learn-mode .left-slot { align-items: center; min-height: 0; }
+            body.learn-mode #side-panel { flex: none; max-height: none; }
 
             .right-slot {
                 position: fixed; top: 12px; right: 12px; z-index: 1100; /* above the speech bubble */
@@ -721,7 +753,7 @@
 <header class="header">
     <h1>LokiChess</h1>
     <img src="chess_images/logo1.png" alt="LokiChess logo – chess game by JP Hakoluoto" class="header-logo" onerror="this.style.display='none'">
-    <span class="version">v0.9.5</span>
+    <span class="version">v0.10.0</span>
 </header>
 
 <section class="visually-hidden" aria-label="About LokiChess">
@@ -741,6 +773,12 @@
 
 <div class="game-layout">
     <div class="left-slot">
+        <div id="coach-panel">
+            <div class="panel-title">🎓 Learn with Loki</div>
+            <div id="coach-text" aria-live="polite"></div>
+            <div id="coach-actions"></div>
+        </div>
+
         <div id="side-panel">
             <div class="panel-box" id="ai-panel">
                 <div class="panel-title">🧠 Loki's Thinking & Analysis</div>
@@ -835,6 +873,7 @@
                     <div class="gameover-box">
                         <h2 id="gameover-title">Victory!</h2>
                         <p id="gameover-msg">Checkmate!</p>
+                        <button id="gameover-review-btn" onclick="startReview()">🔍 Review my mistakes</button>
                         <button class="confirm-btn-yes" onclick="closeGameOverModal()">Play Again</button>
                     </div>
                 </div>
@@ -857,8 +896,8 @@
                 <button class="icon-btn" onclick="requestReset()" title="New Game">🔄</button>
                 <button class="icon-btn" onclick="undoMove()" title="Undo Move">↩️</button>
                 <button class="icon-btn" id="hint-btn" onclick="requestHint()" title="Get Hint">💡</button>
-                <button class="icon-btn" id="autoplay-btn" onclick="requestAutoplay()" title="Autoplay">▶️</button>
-                <button class="icon-btn" onclick="toggleExtraMenu()" title="Extra Features">🧪</button>
+                <button class="icon-btn hide-in-learn" id="autoplay-btn" onclick="requestAutoplay()" title="Autoplay">▶️</button>
+                <button class="icon-btn hide-in-learn" onclick="toggleExtraMenu()" title="Extra Features">🧪</button>
                 <button class="icon-btn" onclick="openCreditsModal()" title="Credits">📜</button>
             </div>
         </div>
@@ -875,9 +914,17 @@
                 <select id="mode" onchange="saveSettings(); requestReset();">
                     <option value="ai">Player vs Loki</option>
                     <option value="pvp">Player vs Player</option>
+                    <option value="learn">Learn with Loki</option>
                 </select>
             </div>
-            <div class="setting-item">
+            <div class="setting-item learn-only">
+                <label for="learn-level">Your level: </label>
+                <select id="learn-level" onchange="onLearnLevelChange(); saveSettings();">
+                    <option value="beginner" selected>Beginner</option>
+                    <option value="hobbyist">Hobbyist</option>
+                </select>
+            </div>
+            <div class="setting-item hide-in-learn">
                 <label for="time-control">Time Control: </label>
                 <select id="time-control" onchange="saveSettings(); requestReset();">
                     <option value="none" selected>No Clock (Off)</option>
@@ -962,17 +1009,19 @@
     </div>
 </div>
 
-<!-- Opening library and rules engine (chess-rules.js defines the move generation globals) -->
+<!-- Opening library, rules engine and coaching logic (these define globals), then the
+     Learn with Loki interface, which uses the main script below once a game starts -->
 <script src="openings.js"></script>
+<script src="lessons.js"></script>
 <script src="chess-rules.js"></script>
+<script src="coach.js"></script>
+<script src="learn-mode.js"></script>
 
 <script>
 /* =====================================================================
  * Constants
  * ===================================================================== */
 
-const PIECE_NAMES = { P: 'Pawn', N: 'Knight', B: 'Bishop', R: 'Rook', Q: 'Queen', K: 'King' };
-const PIECE_VALUES = { P: 1, N: 3, B: 3, R: 5, Q: 9, K: 0 };
 const PROMOTION_CHOICES = ['Q', 'R', 'B', 'N'];
 
 const STARTING_POSITION = [
@@ -1050,6 +1099,9 @@ const GREETINGS = [
  * Game state
  * ===================================================================== */
 
+// The mode of the running game; the menu may already show the next one
+let activeMode = 'ai';
+
 // Position
 let boardState;
 let turn;
@@ -1076,8 +1128,9 @@ let dragStartPos = null;
 // Engine
 let stockfish = null;
 let aiReady = false;
-let isAIThinking = false;
-let isHintRequest = false;
+let engineRequest = null;       // The running search, see requestEngineSearch()
+let queuedEngineRequest = null; // Starts when the running search has stopped
+let aiMoveTimer = null;
 let isAutoplayActive = false;
 let currentHint = null;
 let currentTurnAIAnalysis = { score: "", desc: "", pv: "" };
@@ -1124,8 +1177,18 @@ function hideModal(id) {
     byId(id).style.display = 'none';
 }
 
+// True whenever Loki plays Black, so also when learning.
 function isAIMode() {
-    return byId('mode').value === 'ai';
+    return activeMode !== 'pvp';
+}
+
+function isLearnMode() {
+    return activeMode === 'learn';
+}
+
+// There is no hurry when learning, so the clock is off.
+function getTimeControl() {
+    return isLearnMode() ? 'none' : byId('time-control').value;
 }
 
 function colorName(color) {
@@ -1157,19 +1220,6 @@ function padTwoDigits(number) {
     return String(number).padStart(2, '0');
 }
 
-// A UCI move such as "e7e8q" as board coordinates.
-function parseUCIMove(moveStr) {
-    const fileIndex = letter => letter.charCodeAt(0) - 'a'.charCodeAt(0);
-    const rankToRow = digit => BOARD_SIZE - parseInt(digit, 10);
-    return {
-        fromRow: rankToRow(moveStr[1]),
-        fromCol: fileIndex(moveStr[0]),
-        toRow: rankToRow(moveStr[3]),
-        toCol: fileIndex(moveStr[2]),
-        promotion: moveStr.length > 4 ? moveStr[4].toUpperCase() : 'Q'
-    };
-}
-
 function scrollAILogToBottom() {
     const aiContainer = byId('ai-log-content');
     aiContainer.scrollTop = aiContainer.scrollHeight;
@@ -1198,6 +1248,7 @@ function addAILogMessage(text, color) {
 // what to run after it has been restored.
 const SETTINGS_FIELDS = [
     { key: 'mode', elementId: 'mode', property: 'value' },
+    { key: 'learnLevel', elementId: 'learn-level', property: 'value' },
     { key: 'timeControl', elementId: 'time-control', property: 'value' },
     { key: 'difficulty', elementId: 'difficulty', property: 'value' },
     { key: 'theme', elementId: 'theme', property: 'value', onLoad: changeTheme },
@@ -1264,7 +1315,7 @@ function stopClock() {
 function initClocks() {
     clearInterval(clockInterval);
     hasFirstMoveBeenMade = false;
-    const timeControl = byId('time-control').value;
+    const timeControl = getTimeControl();
     const clocksVisible = timeControl !== 'none';
 
     byId('clock-white').style.display = clocksVisible ? 'flex' : 'none';
@@ -1860,7 +1911,13 @@ function requestReset() {
 
 function confirmReset(shouldReset) {
     hideModal('confirm-modal');
-    if (shouldReset) resetGame();
+    if (shouldReset) {
+        resetGame();
+        return;
+    }
+    // The game goes on, so a mode picked in the menu does not take effect.
+    byId('mode').value = activeMode;
+    saveSettings();
 }
 
 function setAutoplayButton(active) {
@@ -1888,6 +1945,8 @@ function stopAutoplay() {
 }
 
 function resetGame() {
+    activeMode = byId('mode').value;
+    cancelLokisTurn();
     stopAutoplay();
     clearExtraModes();
     isDrunkAI = false;
@@ -1911,8 +1970,6 @@ function resetGame() {
     gameTermination = '';
     extrasLog = [];
     gameStartDate = new Date();
-    isAIThinking = false;
-    isHintRequest = false;
     currentHint = null;
     currentTurnAIAnalysis = { score: "", desc: "", pv: "" };
     activeThinkingElement = null;
@@ -1927,15 +1984,16 @@ function resetGame() {
     updateScoreDisplay();
     drawBoard();
     showSpeechBubble(pickRandom(GREETINGS));
+    resetLearnMode();
 }
 
 /* =====================================================================
  * Undo
  * ===================================================================== */
 
-// Everything undo must restore. New game state belongs here and in undoMove().
-function saveGameState() {
-    gameStateHistory.push({
+// Everything undo must restore. New game state belongs here and in restoreGameState().
+function captureGameState() {
+    return {
         boardState: cloneBoard(boardState),
         turn,
         castlingRights: { ...castlingRights },
@@ -1948,7 +2006,11 @@ function saveGameState() {
         whiteTime,
         blackTime,
         hasFirstMoveBeenMade
-    });
+    };
+}
+
+function saveGameState() {
+    gameStateHistory.push(captureGameState());
 }
 
 function restoreGameState(snapshot) {
@@ -1969,6 +2031,11 @@ function restoreGameState(snapshot) {
 }
 
 function undoMove() {
+    if (activeExercise) {
+        restartExercise();
+        return;
+    }
+    cancelLokisTurn();
     stopAutoplay();
     clearExtraModes();
     currentHint = null;
@@ -1988,7 +2055,7 @@ function undoMove() {
 
     showTurnInfo(isKingInCheck(turn, boardState));
 
-    if (byId('time-control').value !== 'none') {
+    if (getTimeControl() !== 'none') {
         isClockActive = true;
         startClockTimer();
     }
@@ -1997,6 +2064,7 @@ function undoMove() {
     rebuildMoveLogUI();
     updateScoreDisplay();
     drawBoard();
+    if (isLearnMode()) startLearnTurn();
 }
 
 /* =====================================================================
@@ -2038,19 +2106,32 @@ function generateMoveReason(moveStr, prefix = "Loki") {
 }
 
 function requestHint() {
-    if (isAIThinking || isHintRequest || !aiReady) return;
-    isHintRequest = true;
+    if (isLearnMode()) {
+        requestCoachHint();
+        return;
+    }
+    if (engineRequest || !aiReady || !stockfish) return;
     setHintButtonBusy(true);
 
     const hintEntry = createAILogEntry();
-    hintEntry.id = 'active-hint-think-entry';
     hintEntry.innerHTML = `<div><span class="spinner"></span> Loki calculating best hint...</div>`;
     scrollAILogToBottom();
 
-    startEngineSearch(ANALYSIS_SEARCH);
+    requestEngineSearch({
+        fen: boardToFEN(),
+        search: ANALYSIS_SEARCH,
+        onBestMove: moveStr => {
+            setHintButtonBusy(false);
+            showHintMove(moveStr, hintEntry);
+        },
+        onCancel: () => {
+            setHintButtonBusy(false);
+            hintEntry.remove();
+        }
+    });
 }
 
-function showHintMove(moveStr) {
+function showHintMove(moveStr, hintEntry) {
     if (!moveStr) return;
     const { fromRow, fromCol, toRow, toCol } = parseUCIMove(moveStr);
     currentHint = { from: [fromRow, fromCol], to: [toRow, toCol] };
@@ -2058,11 +2139,8 @@ function showHintMove(moveStr) {
     const reasonText = generateMoveReason(moveStr, "Loki");
     showSpeechBubble(reasonText);
 
-    const hintEntry = byId('active-hint-think-entry');
-    if (hintEntry) {
-        hintEntry.innerHTML = `<div><strong>Hint Ready:</strong></div>` +
-            `<div style="color:#ffeb3b; margin-top:4px;">${reasonText}</div>`;
-    }
+    hintEntry.innerHTML = `<div><strong>Hint Ready:</strong></div>` +
+        `<div style="color:#ffeb3b; margin-top:4px;">${reasonText}</div>`;
     scrollAILogToBottom();
     drawBoard();
 }
@@ -2167,7 +2245,7 @@ function pgnOpeningName() {
 
 function pgnHeaders() {
     const date = gameStartDate;
-    const timeControl = byId('time-control').value;
+    const timeControl = getTimeControl();
     const playingLoki = isAIMode();
 
     const headers = [
@@ -2311,6 +2389,7 @@ function createSquareElement(row, col) {
     square.classList.toggle('selected', isSquare(selectedPos, row, col) && !isHintFrom);
     square.classList.toggle('valid-move', validMoves.some(move => move.r === row && move.c === col));
     square.classList.toggle('switcharoo-first', isSquare(switcharooFirstPiece, row, col));
+    square.classList.toggle('threatened', isThreatenedSquare(row, col));
     square.classList.toggle('hint-from', isHintFrom);
     square.classList.toggle('hint-to', isHintTo);
 
@@ -2476,7 +2555,10 @@ function endDrag(event) {
 // Animates the player's move, then asks for the promotion piece or plays it.
 function playPlayerMove(from, move) {
     const [fromRow, fromCol] = from;
+    const boardBefore = boardState;
     animateMove(fromRow, fromCol, move.r, move.c, () => {
+        if (boardState !== boardBefore) return; // Undo or a new game during the animation
+        clearSelection(); // Before the redraw, so that the move dots do not stay on the board
         const movingPiece = boardState[fromRow][fromCol];
         if (isPromotionMove(movingPiece, move.r)) {
             pendingPromotionMove = { from, move };
@@ -2484,7 +2566,6 @@ function playPlayerMove(from, move) {
         } else {
             executeMove(from, move);
         }
-        clearSelection();
     });
 }
 
@@ -2571,10 +2652,16 @@ function showTurnInfo(inCheck) {
 
 function scheduleNextAIMove() {
     if (isAutoplayActive) {
-        setTimeout(() => triggerAIMove(turn === 'w'), AUTOPLAY_MOVE_DELAY_MS);
+        aiMoveTimer = setTimeout(() => triggerAIMove(turn === 'w'), AUTOPLAY_MOVE_DELAY_MS);
     } else if (isAIMode() && turn === 'b') {
-        setTimeout(() => triggerAIMove(false), AI_REPLY_DELAY_MS);
+        aiMoveTimer = setTimeout(() => triggerAIMove(false), AI_REPLY_DELAY_MS);
     }
+}
+
+// Drops Loki's coming move and any analysis, before the position changes under them.
+function cancelLokisTurn() {
+    clearTimeout(aiMoveTimer);
+    cancelEngineSearches();
 }
 
 function stopGame() {
@@ -2628,6 +2715,10 @@ function endGameIfOver(inCheck) {
 
 // The single place where a move is applied, for both the player and Loki.
 function executeMove(from, move, promoPiece = 'Q') {
+    if (activeExercise) {
+        playExerciseMove({ from, move, promotion: promoPiece });
+        return;
+    }
     saveGameState();
     currentHint = null;
     hasFirstMoveBeenMade = true;
@@ -2657,11 +2748,12 @@ function executeMove(from, move, promoPiece = 'Q') {
     const inCheck = isKingInCheck(turn, boardState);
     playMoveSound(inCheck, result.isCapture);
 
-    if (!endGameIfOver(inCheck)) {
-        showTurnInfo(inCheck);
-        scheduleNextAIMove();
-    }
+    const isGameOver = endGameIfOver(inCheck);
+    if (!isGameOver) showTurnInfo(inCheck);
     drawBoard();
+
+    if (isLearnMode()) continueLearnGame({ from, move, promotion: promotionPiece }, isGameOver);
+    else if (!isGameOver) scheduleNextAIMove();
 }
 
 function playerHasLegalMoves(color) {
@@ -2739,10 +2831,45 @@ function launchConfetti() {
  * Stockfish engine (Web Worker, spoken to over UCI)
  * ===================================================================== */
 
-function startEngineSearch(search) {
+// Stockfish runs one search at a time, so every search goes through here.
+// A request is { fen, search, onBestMove(moveStr), onInfo(info)?, onCancel()? };
+// a new request cancels the one before it, whose late answer is then ignored.
+function requestEngineSearch(request) {
+    cancelEngineSearches();
+    if (engineRequest) queuedEngineRequest = request;
+    else startEngineSearch(request);
+}
+
+function startEngineSearch(request) {
+    const { fen, search } = request;
+    engineRequest = request;
     stockfish.postMessage("setoption name Skill Level value " + search.skill);
-    stockfish.postMessage("position fen " + boardToFEN());
+    stockfish.postMessage("position fen " + fen);
     stockfish.postMessage(`go depth ${search.depth} movetime ${search.moveTime}`);
+}
+
+function cancelRequest(request) {
+    request.isCancelled = true;
+    if (request.onCancel) request.onCancel();
+}
+
+// A stopped search still sends its "bestmove", so it stays in engineRequest until then.
+function cancelEngineSearches() {
+    if (queuedEngineRequest) {
+        cancelRequest(queuedEngineRequest);
+        queuedEngineRequest = null;
+    }
+    if (engineRequest && !engineRequest.isCancelled) {
+        cancelRequest(engineRequest);
+        if (stockfish) stockfish.postMessage("stop");
+    }
+}
+
+function handleEngineFailure() {
+    stockfish = null;
+    aiReady = false;
+    cancelEngineSearches();
+    engineRequest = null;
 }
 
 function describeAdvantage(centipawns) {
@@ -2754,63 +2881,54 @@ function describeAdvantage(centipawns) {
     return "Position is evenly balanced.";
 }
 
-// Score and plain-language description from an "info" line, from White's point of view.
-function evaluationFromInfo(line) {
+// Score and plain-language description of an engine score, from White's point of view.
+function describeScore({ type, value }) {
     if (isDrunkAI) {
         return { score: "🍹 Drunk Eval", desc: "Loki is dizzy from the drink and plays randomly!" };
     }
 
     // Stockfish scores from the side to move, so flip the sign when Black is to move.
-    const whitePerspective = turn === 'b' ? -1 : 1;
+    const whiteValue = turn === 'b' ? -value : value;
 
-    const mateMatch = line.match(/score mate (-?\d+)/);
-    if (mateMatch) {
-        const movesToMate = parseInt(mateMatch[1], 10) * whitePerspective;
-        const winner = movesToMate > 0 ? 'White' : 'Black';
-        return { score: `Mate in ${Math.abs(movesToMate)}`, desc: `${winner} has forced Checkmate!` };
+    if (type === 'mate') {
+        const winner = whiteValue > 0 ? 'White' : 'Black';
+        return { score: `Mate in ${Math.abs(whiteValue)}`, desc: `${winner} has forced Checkmate!` };
     }
-
-    const centipawnMatch = line.match(/score cp (-?\d+)/);
-    if (centipawnMatch) {
-        const centipawns = parseInt(centipawnMatch[1], 10) * whitePerspective;
-        const pawns = (centipawns / 100).toFixed(2);
-        return { score: (centipawns >= 0 ? "+" : "") + pawns, desc: describeAdvantage(centipawns) };
-    }
-
-    return { score: "", desc: "" };
+    const pawns = (whiteValue / 100).toFixed(2);
+    return { score: (whiteValue >= 0 ? "+" : "") + pawns, desc: describeAdvantage(whiteValue) };
 }
 
-function handleEngineInfo(line) {
-    const evaluation = evaluationFromInfo(line);
-
-    const bestLineMatch = line.match(/ pv (.*)/);
-    let bestLine = "";
-    if (bestLineMatch && bestLineMatch[1]) {
-        const firstMoves = bestLineMatch[1].split(' ').slice(0, BEST_LINE_PREVIEW_MOVES).join(' ');
-        bestLine = `Best line: ${firstMoves}...`;
-    }
-
-    currentTurnAIAnalysis = { score: evaluation.score, desc: evaluation.desc, pv: bestLine };
-    if (isAIThinking && !isHintRequest) updateAILogDisplay();
+function showMoveAnalysis({ score, pv }) {
+    const { score: scoreText, desc } = describeScore(score);
+    const bestLine = pv.length ? `Best line: ${pv.slice(0, BEST_LINE_PREVIEW_MOVES).join(' ')}...` : "";
+    currentTurnAIAnalysis = { score: scoreText, desc, pv: bestLine };
+    updateAILogDisplay();
 }
 
-function handleEngineBestMove(line) {
-    const moveStr = line.split(' ')[1];
-    isAIThinking = false;
-
-    if (isHintRequest) {
-        isHintRequest = false;
-        setHintButtonBusy(false);
-        showHintMove(moveStr);
-        return;
-    }
-
+function playAIMove(moveStr) {
     // In autoplay Loki explains White's moves too, as it plays them for the player.
     if (isAutoplayActive && turn === 'w') {
         showSpeechBubble(generateMoveReason(moveStr, "Loki"));
     }
     appendAIFinalMove(moveStr);
     if (moveStr) animateAIMove(moveStr);
+}
+
+function handleEngineInfo(line) {
+    if (!engineRequest || engineRequest.isCancelled || !engineRequest.onInfo) return;
+    const info = parseEngineInfo(line);
+    if (info) engineRequest.onInfo(info);
+}
+
+function handleEngineBestMove(line) {
+    const finishedRequest = engineRequest;
+    engineRequest = null;
+    if (queuedEngineRequest) {
+        const nextRequest = queuedEngineRequest;
+        queuedEngineRequest = null;
+        startEngineSearch(nextRequest);
+    }
+    if (finishedRequest && !finishedRequest.isCancelled) finishedRequest.onBestMove(line.split(' ')[1]);
 }
 
 function handleEngineMessage(event) {
@@ -2827,8 +2945,7 @@ function initStockfish() {
         stockfish = new Worker('engine/stockfish-19-lite-single.js');
         stockfish.onerror = function (error) {
             console.warn("Engine failed to start, using random fallback moves:", error.message || error);
-            stockfish = null;
-            aiReady = false;
+            handleEngineFailure();
         };
         stockfish.onmessage = handleEngineMessage;
         stockfish.postMessage("uci");
@@ -2857,26 +2974,27 @@ function chooseAISearch(forceMaster) {
 
 function triggerAIMove(forceMaster = false) {
     if (!aiReady || !stockfish) {
-        setTimeout(makeFallbackAIMove, FALLBACK_MOVE_DELAY_MS);
+        aiMoveTimer = setTimeout(makeFallbackAIMove, FALLBACK_MOVE_DELAY_MS);
         return;
     }
 
     const search = chooseAISearch(forceMaster);
-    isAIThinking = true;
     activeThinkingElement = createAILogEntry();
     updateAILogDisplay();
-    startEngineSearch(search);
+    requestEngineSearch({ fen: boardToFEN(), search, onInfo: showMoveAnalysis, onBestMove: playAIMove });
+}
+
+// Moves the piece on the board, then plays the move unless the position changed meanwhile.
+function animateAndExecute(from, move, promotion) {
+    const boardBefore = boardState;
+    animateMove(from[0], from[1], move.r, move.c, () => {
+        if (boardState === boardBefore) executeMove(from, move, promotion);
+    });
 }
 
 function animateAIMove(moveStr) {
-    const { fromRow, fromCol, toRow, toCol, promotion } = parseUCIMove(moveStr);
-    const moves = getLegalMoves(fromRow, fromCol, boardState, castlingRights, enPassantTarget);
-    const move = moves.find(candidate => candidate.r === toRow && candidate.c === toCol);
-    if (!move) return;
-
-    animateMove(fromRow, fromCol, toRow, toCol, () => {
-        executeMove([fromRow, fromCol], move, promotion);
-    });
+    const found = uciToMove(moveStr, boardState, castlingRights, enPassantTarget);
+    if (found) animateAndExecute(found.from, found.move, found.promotion);
 }
 
 // Plays a random legal move when the engine is not available.
@@ -2885,9 +3003,7 @@ function makeFallbackAIMove() {
     if (allMoves.length === 0) return;
 
     const choice = pickRandom(allMoves);
-    animateMove(choice.from[0], choice.from[1], choice.move.r, choice.move.c, () => {
-        executeMove(choice.from, choice.move);
-    });
+    animateAndExecute(choice.from, choice.move);
 }
 
 function boardToFEN() {
