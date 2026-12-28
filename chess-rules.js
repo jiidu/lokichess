@@ -29,6 +29,9 @@
     const QUEENSIDE_KING_TARGET_COL = 2;
     const QUEENSIDE_ROOK_TARGET_COL = 3;
 
+    const PIECE_NAMES = { P: 'Pawn', N: 'Knight', B: 'Bishop', R: 'Rook', Q: 'Queen', K: 'King' };
+    const PIECE_VALUES = { P: 1, N: 3, B: 3, R: 5, Q: 9, K: 0 };
+
     const PROMOTION_PIECES = ['Q', 'R', 'B', 'N'];
     const DEFAULT_PROMOTION = 'Q';
 
@@ -443,6 +446,27 @@
         return null;
     }
 
+    // A UCI move such as "e7e8q" as board coordinates.
+    function parseUCIMove(moveStr) {
+        const rankToRow = digit => BOARD_SIZE - parseInt(digit, 10);
+        return {
+            fromRow: rankToRow(moveStr[1]),
+            fromCol: FILES.indexOf(moveStr[0]),
+            toRow: rankToRow(moveStr[3]),
+            toCol: FILES.indexOf(moveStr[2]),
+            promotion: moveStr.length > 4 ? moveStr[4].toUpperCase() : DEFAULT_PROMOTION
+        };
+    }
+
+    // The legal move matching a UCI string as { from, move, promotion }, or null.
+    function uciToMove(moveStr, state, castlingRights, enPassantTarget) {
+        const { fromRow, fromCol, toRow, toCol, promotion } = parseUCIMove(moveStr);
+        if (!inBounds(fromRow, fromCol)) return null; // "(none)" when there is no move
+        const move = getLegalMoves(fromRow, fromCol, state, castlingRights, enPassantTarget)
+            .find(candidate => candidate.r === toRow && candidate.c === toCol);
+        return move ? { from: [fromRow, fromCol], move, promotion } : null;
+    }
+
     /* ---------- FEN ---------- */
 
     // One board row in FEN: white pieces upper case, black lower case, runs of empty squares as digits.
@@ -590,6 +614,9 @@
     }
 
     const api = {
+        PIECE_NAMES,
+        PIECE_VALUES,
+        forEachPiece,
         toAlgebraic,
         opponent,
         cloneBoard,
@@ -603,6 +630,8 @@
         applyMove,
         moveToSAN,
         sanToMove,
+        parseUCIMove,
+        uciToMove,
         toFEN,
         parseFEN,
         positionKey,
