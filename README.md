@@ -74,6 +74,8 @@ under the BSD license, GFDL and CC BY-SA 3.0).
 
 ## Contributions and Modified Versions
 
+Ideas, code and media are all welcome! I make my projects in the hope that others will enjoy them and find them useful too, so feel free to join in. See [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
+
 You are welcome to fork, modify, and distribute LokiChess in accordance
 with the GNU GPLv3 license and the additional terms in [LICENSE](LICENSE).
 
