@@ -2529,8 +2529,9 @@ function endDragSwitcharoo(event) {
         return;
     }
 
+    // A tap: a mouse sends a click next, which picks the square, but a touch does not.
     cancelDrag();
-    drawBoard();
+    if (event.type === 'touchend') handleSwitcharooClick(dragStartPos.r, dragStartPos.c);
 }
 
 function endDrag(event) {
@@ -2548,6 +2549,11 @@ function endDrag(event) {
     }
 
     cancelDrag();
+    // A tap or click on the piece keeps it selected, so that the next one can move it.
+    // No redraw here: replacing the square would swallow the click that follows a mouse press.
+    const isTap = target && target.row === dragStartPos.r && target.col === dragStartPos.c;
+    if (isTap) return;
+
     clearSelection();
     drawBoard();
 }
