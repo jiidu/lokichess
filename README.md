@@ -81,5 +81,5 @@ with the GNU GPLv3 license and the additional terms in [LICENSE](LICENSE).
 
 ## Contact
 
-For questions about LokiChess or commercial support, contact:
-jiidu1337@gmail.com
+For questions about LokiChess or commercial support, open an
+[issue](https://github.com/jiidu/lokichess/issues).
