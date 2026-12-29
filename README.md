@@ -3,7 +3,7 @@ LokiChess - an open source chess game with a few twists, created by **JP Hakoluo
 
 **Play now: https://lokichess.com**
 
-![A game with Loki's analysis, the move log, a highlighted hint and the toolbar](docs/screenshot.webp)
+![A game of chess in the middlegame, with the turn and the evaluation above the board](docs/screenshot.webp)
 
 More games by me: [jiidusoft](https://jiidu.github.io/games/).
 
