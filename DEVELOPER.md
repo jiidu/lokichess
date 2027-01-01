@@ -17,7 +17,7 @@ This guide is for developers who want to understand, run or change LokiChess. Fo
 
 ## Overview
 
-LokiChess is a single-page browser chess game by JP Hakoluoto with no dependencies to install (v0.11.0). It is one `index.html`, the dialogs and icons (`menus.js`, `icons.js`), a rules engine (`chess-rules.js`), a coaching module (`coach.js`, `learn-mode.js`) and data files for openings and lessons, with Stockfish 19 as the AI opponent. It is served as static files from GitHub Pages at [lokichess.com](https://lokichess.com). License: GPL-3.0-or-later with additional attribution terms (see [LICENSE](LICENSE)).
+LokiChess is a single-page browser chess game by JP Hakoluoto with no dependencies to install (v0.11.1). It is one `index.html`, the dialogs and icons (`menus.js`, `icons.js`), a rules engine (`chess-rules.js`), a coaching module (`coach.js`, `learn-mode.js`) and data files for openings and lessons, with Stockfish 19 as the AI opponent. It is served as static files from GitHub Pages at [lokichess.com](https://lokichess.com). License: GPL-3.0-or-later with additional attribution terms (see [LICENSE](LICENSE)).
 
 Features:
 
@@ -140,7 +140,7 @@ Debugging tips:
 
 ## Key modules
 
-The script is organised by feature. Approximate line numbers refer to `index.html` at v0.11.0.
+The script is organised by feature. Approximate line numbers refer to `index.html` at v0.11.1.
 
 | Area | Main functions | Lines |
 | --- | --- | --- |
@@ -158,7 +158,7 @@ The script is organised by feature. Approximate line numbers refer to `index.htm
 
 ### Menus and icons (`menus.js`, `icons.js`)
 
-- The New game dialog holds its own copies of the difficulty, level and clock choices (`NEW_GAME_FIELDS`). `startNewGame()` writes them to the settings, so closing the dialog leaves the running game alone.
+- The New game dialog holds its own copies of the difficulty, level and clock choices (`NEW_GAME_FIELDS`). `startNewGame()` writes them to the settings, so closing the dialog leaves the running game alone. The Learn button opens the same dialog with Learn chosen.
 - The Menu has a tab for each group of settings (`data-tab`, `data-tab-panel`).
 - *Loki's tricks* (Drunk Loki, Switcharoo and Revolver) are an easter egg that opens from the logo in the header (`openTricks()`), except in the learn mode.
 - To add an icon, draw it on a 24 × 24 grid in `ICONS` and use it with `<span data-icon="name"></span>`.
@@ -213,7 +213,7 @@ The search settings live in `DIFFICULTY_LEVELS`, `ANALYSIS_SEARCH` and `DRUNK_SE
 
 1. `startLearnTurn()` marks threatened pieces (beginners only) and analyses the position while the player thinks.
 2. After the player's move, `reviewPlayerMove()` analyses the new position. The difference between the two scores, limited to ±10 pawns, is the loss of the move.
-3. If the loss reaches the level's limit in `COACH_LEVELS` (beginner 200, hobbyist 100 centipawns), or a mate in one was missed, Loki waits and asks whether to retry, explain or play on.
+3. If the loss reaches the level's limit in `COACH_LEVELS` (beginner 200, hobbyist 100 centipawns; the level also sets how well Loki plays, `opponent`), or a mate in one was missed, Loki waits and asks whether to retry, explain or play on.
 4. `explainMistake()` tries the rules in `MISTAKE_FINDERS` in order: allowed mate, missed mate, lost piece, fork, missed capture. If none applies, only Loki's strongest answer is shown: never add a reason that cannot be checked on the board.
 5. Mistakes of 100 centipawns or more are collected, and the three biggest become exercises after the game.
 
@@ -245,7 +245,7 @@ Every push to `main` runs the tests and, if they pass, deploys the whole reposit
 
 **Branching.** Work is done on `dev` and merged to `main` through pull requests. Merging to `main` is the release.
 
-**Versioning.** The version string is hard-coded in the About tab of the Menu (`<span class="credits-val version">v0.11.0</span>`), and repeated in `package.json` and in the JSON-LD `softwareVersion`. Bump them by hand in the same commit as the change and put the version in the commit message (e.g. "Improved mobile controls, v0.8.12").
+**Versioning.** The version string is hard-coded in the About tab of the Menu (`<span class="credits-val version">v0.11.1</span>`), and repeated in `package.json` and in the JSON-LD `softwareVersion`. Bump them by hand in the same commit as the change and put the version in the commit message (e.g. "Improved mobile controls, v0.8.12").
 
 **Manual test checklist before merging to `main`:**
 

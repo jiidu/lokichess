@@ -52,8 +52,8 @@ function updateNewGameFields() {
     });
 }
 
-function openNewGameDialog() {
-    document.querySelector(`input[name="new-game-mode"][value="${activeMode}"]`).checked = true;
+function openNewGameDialog(mode = activeMode) {
+    document.querySelector(`input[name="new-game-mode"][value="${mode}"]`).checked = true;
     for (const { fieldId, settingId } of NEW_GAME_FIELDS) {
         byId(fieldId).value = byId(settingId).value;
     }
@@ -63,7 +63,10 @@ function openNewGameDialog() {
 
 function startNewGame() {
     for (const { fieldId, settingId } of NEW_GAME_FIELDS) {
-        byId(settingId).value = byId(fieldId).value;
+        const field = byId(fieldId);
+        // A choice that the mode does not use is hidden, and its setting stays as it was.
+        const isUsed = !field.closest('[data-modes]').hidden;
+        if (isUsed) byId(settingId).value = field.value;
     }
     activeMode = getChosenMode();
     // Learning is not saved: the next visit starts with an ordinary game.
