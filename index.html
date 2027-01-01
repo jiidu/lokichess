@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-    LokiChess - an open source chess game with a few twists
+    LokiChess - a free, open source chess game for the browser
     Copyright (c) 2026 JP Hakoluoto - https://github.com/jiidu/lokichess
     Licensed under the GNU GPL v3 or later with additional terms (see LICENSE):
     forks and modified versions must credit LokiChess and JP Hakoluoto.
@@ -22,7 +22,7 @@
         })();
     </script>
     <title>LokiChess – Free Online Chess vs Stockfish by JP Hakoluoto</title>
-    <meta name="description" content="Play free chess in your browser against Loki, a Stockfish 19 AI with five difficulty levels, or a friend. Live analysis, hints, opening explorer, chess clock and fun twists. Open source, by JP Hakoluoto.">
+    <meta name="description" content="Play free chess in your browser against Loki, a Stockfish 19 AI with five difficulty levels, or a friend. Live analysis, hints, opening explorer and chess clock. Open source, by JP Hakoluoto.">
     <meta name="author" content="JP Hakoluoto">
     <meta name="creator" content="JP Hakoluoto">
     <meta name="publisher" content="JP Hakoluoto">
@@ -61,7 +61,7 @@
         "alternateName": "Loki Chess",
         "url": "https://lokichess.com/",
         "image": "https://lokichess.com/chess_images/logo1.png",
-        "description": "Free, open source browser chess game. Play against Loki, a Stockfish 19 AI with five difficulty levels, or against a friend, with live analysis, hints, opening recognition, a chess clock and playful twists.",
+        "description": "Free, open source browser chess game. Play against Loki, a Stockfish 19 AI with five difficulty levels, or against a friend, with live analysis, hints, opening recognition and a chess clock.",
         "applicationCategory": "GameApplication",
         "genre": ["Chess", "Board game", "Strategy"],
         "gamePlatform": "Web browser",
@@ -69,7 +69,7 @@
         "playMode": ["SinglePlayer", "MultiPlayer"],
         "inLanguage": "en",
         "isAccessibleForFree": true,
-        "softwareVersion": "0.10.0",
+        "softwareVersion": "0.11.0",
         "license": "https://www.gnu.org/licenses/gpl-3.0.html",
         "codeRepository": "https://github.com/jiidu/lokichess",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
@@ -96,6 +96,11 @@
             --particle-color-1: rgba(240, 217, 181, 0.4);
             --particle-color-2: rgba(181, 136, 99, 0.3);
             --board-shadow: 0 12px 32px rgba(0,0,0,0.6);
+            --accent: #f0d9b5;
+            --line: #4d4944;
+            --control-bg: #262421;
+            --control-height: 40px;
+            --control-font: 0.9rem;
             --coord-color: rgba(0, 0, 0, 0.45);
             --coord-white-sq: rgba(181, 136, 99, 0.7);
             --coord-black-sq: rgba(240, 217, 181, 0.7);
@@ -113,7 +118,7 @@
             --coord-white-sq: rgba(181, 136, 99, 0.7); --coord-black-sq: rgba(240, 217, 181, 0.7);
         }
         body.theme-blue { 
-            --sq-white: #dee3e6; --sq-black: #8ca2ad; --board-border: #354652; 
+            --sq-white: #dee3e6; --sq-black: #8ca2ad; --board-border: #354652; --accent: #b9d3e0;
             --particle-color-1: rgba(0, 242, 254, 0.3); --particle-color-2: rgba(140, 162, 173, 0.3);
             --coord-white-sq: rgba(140, 162, 173, 0.7); --coord-black-sq: rgba(222, 227, 230, 0.7);
         }
@@ -130,6 +135,7 @@
         body.theme-cyber { 
             --sq-white: #2d3748; --sq-black: #4a5568; --board-border: #ff007f; 
             --bg-color: #0f0c1b; --panel-bg: #1a162b; --text-color: #ff007f;
+            --accent: #00f2fe; --line: #ff007f; --control-bg: #0f0c1b;
             --particle-color-1: rgba(255, 0, 127, 0.5); --particle-color-2: rgba(0, 242, 254, 0.5);
             --coord-white-sq: rgba(0, 242, 254, 0.6); --coord-black-sq: rgba(255, 0, 127, 0.6);
         }
@@ -141,6 +147,9 @@
             --bg-color: #121d28;
             --panel-bg: rgba(25, 38, 50, 0.85);
             --text-color: #e0f2fe;
+            --accent: #00f2fe;
+            --line: rgba(255, 255, 255, 0.3);
+            --control-bg: #1b2a38;
             --particle-color-1: rgba(0, 242, 254, 0.6);
             --particle-color-2: rgba(255, 255, 255, 0.4);
             --board-shadow: 0 16px 40px rgba(0, 242, 254, 0.25);
@@ -193,6 +202,7 @@
             align-items: center;
             justify-content: center;
             min-height: 100vh;
+            min-height: 100dvh; /* without the toolbars of a mobile browser */
             margin: 0;
             user-select: none;
             transition: background 0.3s;
@@ -229,9 +239,12 @@
             height: 32px;
             width: auto;
             object-fit: contain;
+            transition: transform 0.2s;
         }
 
-        .version { font-size: 0.8rem; color: #888; }
+        /* Loki's tricks hide behind the logo, so it does not look like a button. */
+        .logo-btn { display: flex; align-items: center; padding: 0 8px; border: none; background: none; }
+        .logo-btn:hover .header-logo { transform: rotate(-6deg); }
         
         #info-box {
             width: 492px;
@@ -279,12 +292,10 @@
             margin-left: 16px;
             position: relative;
         }
-        .right-action-area { display: flex; flex-direction: column; gap: 10px; }
-        .right-top-bar { 
-            display: none; 
-            flex-direction: column; 
-            gap: 10px; 
-            width: 48px; 
+        #game-bar { display: flex; flex-direction: column; gap: 10px; width: 92px; }
+        #game-bar button, .choices > * {
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+            padding: 9px 2px; text-align: center;
         }
 
         .panel-box {
@@ -304,8 +315,7 @@
         .log-actions { display: flex; gap: 4px; }
         .log-action-btn {
             background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); color: inherit;
-            border-radius: 4px; padding: 1px 6px; font-size: 0.8rem; cursor: pointer; line-height: 1.4;
-            width: auto; /* overrides the global "select, button" width */
+            padding: 2px 8px; min-height: 0; line-height: 1;
         }
         .log-action-btn:hover { background: rgba(255,255,255,0.18); }
         body.theme-cyber .panel-title { color: #ff007f; border-color: #ff007f; }
@@ -550,10 +560,7 @@
         }
         #coach-text { white-space: pre-line; min-height: 5.6em; color: #eee; }
         #coach-actions { display: flex; flex-direction: column; gap: 6px; }
-        #coach-actions button { width: 100%; padding: 8px 10px; }
-        #coach-actions button:hover { background: #3d3a36; }
-        #coach-actions .primary { background: #7b9652; border-color: #7b9652; font-weight: bold; }
-        #coach-actions .primary:hover { background: #6a8246; }
+        #coach-actions button { width: 100%; }
         body.theme-cyber #coach-panel { border-color: #ff007f; }
         body.theme-glass #coach-panel { border-color: rgba(255,255,255,0.3); }
 
@@ -565,75 +572,87 @@
         body.learn-mode .left-slot { flex-direction: column; justify-content: flex-start; align-items: flex-end; gap: 12px; min-height: 492px; }
         body.learn-mode #side-panel { flex: 1 0 200px; height: auto; max-height: 492px; }
 
-        .icon-btn {
-            background: var(--panel-bg); border: 1px solid #45423e; color: #fff;
-            padding: 8px 14px; border-radius: 6px; cursor: pointer; font-size: 1.1rem;
-            display: flex; align-items: center; justify-content: center;
-            transition: background 0.2s, border-color 0.2s; width: 48px; height: 42px; box-sizing: border-box;
-        }
-        body.theme-cyber .icon-btn { border-color: #ff007f; color: #ff007f; }
-        body.theme-glass .icon-btn { border-color: rgba(255,255,255,0.3); }
-        .icon-btn:hover { background: #45423e; }
-        .icon-btn.active-autoplay { background: #e74c3c !important; border-color: #ff6b6b; }
-        
-        .icon-btn.active-btn {
-            background: #45423e !important;
-            border-color: #66635f !important;
-        }
-        
-        .icon-btn.active-hint {
-            background: #45423e !important;
-            border-color: #66635f !important;
-            cursor: wait !important;
-        }
+        [hidden] { display: none !important; }
 
-        #extra-panel {
-            display: none; position: absolute; left: 60px; top: 260px;
-            background: var(--panel-bg); padding: 10px; border-radius: 8px;
-            border: 1px solid #45423e; gap: 8px; flex-direction: column;
-            align-items: flex-start; width: 165px; box-sizing: border-box; z-index: 200;
-            box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+        .icon {
+            width: 24px; height: 24px; display: block; color: var(--accent);
+            fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
         }
+        .icon .fill { fill: currentColor; fill-opacity: 0.22; }
+        [data-icon] { display: inline-flex; flex: none; vertical-align: middle; }
+        .panel-title .icon, .log-action-btn .icon { width: 1.25em; height: 1.25em; }
 
-        #settings-panel {
-            display: none; position: absolute; left: 60px; top: 52px;
-            background: var(--panel-bg); padding: 14px 16px; border-radius: 8px;
-            border: 1px solid #45423e; gap: 10px; flex-direction: column;
-            align-items: flex-start; width: 240px; box-sizing: border-box; z-index: 200;
-            box-shadow: 0 8px 20px rgba(0,0,0,0.5);
-        }
-        body.theme-cyber #settings-panel, body.theme-cyber #extra-panel { border-color: #ff007f; }
-        body.theme-glass #settings-panel, body.theme-glass #extra-panel { border-color: rgba(255,255,255,0.3); }
-        #settings-panel.open, #extra-panel.open { display: flex; }
-        
-        .extra-btn {
-            width: 100%; text-align: left; display: flex; align-items: center; gap: 8px;
-            padding: 7px 10px; border-radius: 6px; border: 1px solid #45423e; background: #262421;
-            color: #fff; cursor: pointer; transition: background 0.2s;
-            font-size: 0.82rem; box-sizing: border-box; white-space: nowrap;
-        }
-        body.theme-cyber .extra-btn { border-color: #ff007f; color: #00f2fe; }
-        .extra-btn:hover { background: #3d3a36; }
-
-        .setting-item { 
-            display: flex; 
-            align-items: center; 
-            gap: 8px; 
-            font-size: 0.85rem; 
-            width: 100%; 
-            justify-content: space-between; 
-            box-sizing: border-box;
-        }
-        
         select, button {
-            padding: 5px 8px; border-radius: 4px; border: 1px solid #45423e;
-            background: #262421; color: white; font-size: 0.82rem; cursor: pointer;
-            width: 125px; box-sizing: border-box; text-align: left;
+            min-height: var(--control-height); padding: 5px 12px; box-sizing: border-box;
+            border-radius: 8px; border: 1px solid var(--line); background: var(--control-bg);
+            color: white; font-family: inherit; font-size: var(--control-font); cursor: pointer;
         }
-        body.theme-cyber select { border-color: #ff007f; }
+        button { touch-action: manipulation; }
+        button:hover { filter: brightness(1.2); }
+        button:disabled { opacity: 0.5; cursor: default; }
+        :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        button.primary { background: #5f7a3a; border-color: #7b9652; font-weight: bold; }
+        button.primary .icon { color: inherit; }
+        button.wide { width: 100%; margin-top: 10px; }
+        button.wide, #coach-actions button { display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .active-hint { cursor: wait; }
+        .active-hint .spinner { width: 18px; height: 18px; margin: 1px; }
+
+        /* Dialogs: New game, Menu and Loki's tricks */
+        .sheet {
+            width: 350px; max-width: 100vw; max-height: 100dvh; padding: 0; box-sizing: border-box;
+            overflow-y: auto; background: var(--panel-bg); color: var(--text-color);
+            border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+        }
+        .sheet::backdrop { background: rgba(0,0,0,0.6); }
+        body.theme-glass .sheet { backdrop-filter: blur(12px); }
+        .sheet-content { padding: 14px 16px 16px; }
+        .sheet-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+        .sheet-title h2 { margin: 0; font-size: 1.2rem; color: var(--accent); }
+        .close-btn { display: flex; align-items: center; padding: 0 8px; border: none; background: none; }
+
+        /* The menu opens beside the board and leaves it visible, so that a new theme can be seen at once. */
+        #menu-dialog { margin-left: min(calc(50vw + 262px), calc(100vw - 366px)); }
+        #menu-dialog::backdrop { background: rgba(0,0,0,0.25); }
+
+        /* A row of equal choices: the tabs of the menu and the opponents */
+        .choices { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-bottom: 8px; }
+        .choices > * {
+            position: relative; box-sizing: border-box; border: 1px solid var(--line); border-radius: 8px;
+            background: var(--control-bg); color: white; font-size: var(--control-font); cursor: pointer;
+        }
+        .choices input { position: absolute; opacity: 0; pointer-events: none; }
+        .choices [aria-pressed="true"], .choices :has(:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+        .choices :has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+        .tab-panels { display: grid; }
+        .tab-panels > * { grid-area: 1 / 1; min-width: 0; visibility: hidden; }
+        .tab-panels > .active { visibility: visible; }
+        /* Room for two rows in every mode, so the dialog does not jump when the opponent changes */
+        .new-game-fields { min-height: calc(2 * (var(--control-height) + 10px)); }
+
+        .setting-item {
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            min-height: calc(var(--control-height) + 10px); font-size: var(--control-font);
+        }
+        .setting-item label { flex: 1; align-self: stretch; display: flex; align-items: center; white-space: nowrap; }
+        .setting-item select { width: 62%; text-overflow: ellipsis; }
+        .setting-item input[type="range"] { width: 58%; height: var(--control-height); margin: 0; accent-color: #7b9652; }
+
+        .switch {
+            appearance: none; flex: none; position: relative; margin: 0; cursor: pointer;
+            width: 2.9em; height: 1.7em; border-radius: 1em; background: #666; font-size: inherit;
+            transition: background 0.2s;
+        }
+        .switch::after {
+            content: ''; position: absolute; top: 0.2em; left: 0.2em; width: 1.3em; height: 1.3em;
+            border-radius: 50%; background: white; transition: transform 0.2s;
+        }
+        .switch:checked { background: #7b9652; }
+        .switch:checked::after { transform: translateX(1.2em); }
 
         /* Overlay Modals */
-        #promotion-modal, #confirm-modal, #autoplay-confirm-modal, #credits-modal, #gameover-modal {
+        #promotion-modal, #autoplay-confirm-modal, #gameover-modal {
             display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
             background: rgba(0,0,0,0.8); align-items: center; justify-content: center;
             z-index: 300; backdrop-filter: blur(3px);
@@ -672,6 +691,7 @@
             align-items: center;
             justify-content: center;
             text-align: center;
+            gap: 8px;
         }
 
         .confirm-btn-yes { background: #7b9652; border: none; color: #fff; font-weight: bold; }
@@ -718,30 +738,65 @@
         }
         .promo-btn:hover { transform: scale(1.15); }
 
-        /* Compact layout for narrow screens (phones in portrait use a 600px viewport):
-           the board is centred, the menu button sits in the top-right corner and opens
-           a toolbar along the top edge, menus drop down below it, and the side panels
-           move below the board. */
+        /* Finger-sized controls on touch screens. The phone layouts are wider than the screen
+           (see the viewport script), so 44 real pixels are about 58 in landscape and 68 in portrait. */
+        @media (pointer: coarse) {
+            :root { --control-height: 58px; --control-font: 1.1rem; }
+            .log-action-btn { padding: 8px 14px; }
+        }
+
+        /* Low windows, such as a phone on its side: the header, turn and clocks move to the
+           right column, so that the board gets the whole height. */
+        @media (min-width: 721px) and (max-height: 640px) {
+            body { padding: 4px 0; }
+            .header, #info-box, .chess-clock { position: absolute; left: calc(50vw + 262px); z-index: 2; width: 250px; }
+            .header { top: 6px; }
+            #info-box { top: 54px; padding: 6px 12px; }
+            .chess-clock { left: calc(100% + 16px); }
+            .middle-column { position: relative; }
+            #clock-black { top: 100px; }
+            #clock-white { top: 148px; }
+            #game-bar { display: grid; grid-template-columns: 1fr 1fr; width: 250px; margin-top: 200px; }
+            #speech-bubble { top: 360px; left: calc(100% + 147px); width: max-content; max-width: 240px; box-sizing: border-box; }
+            #speech-bubble::after { display: none; }
+        }
+
+        /* Narrow screens (phones in portrait use a 600px viewport): one column, with the game
+           bar right below the board, and dialogs that rise from the bottom edge. */
         @media (max-width: 720px) {
-            body { padding-top: 72px; }
             .game-layout { flex-wrap: wrap; }
-            .middle-column { order: 1; }
-            .left-slot { order: 2; width: 100%; margin: 12px 0 0; justify-content: center; }
+            .right-slot { order: 2; width: 492px; margin: 12px 0 0; }
+            .left-slot { order: 3; width: 100%; margin: 12px 0 0; justify-content: center; }
+            #game-bar { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: 100%; }
             #side-panel { width: 492px; height: auto; }
             #side-panel .panel-box { height: 220px; flex: none; }
-            #coach-panel { width: 492px; font-size: 1.05rem; }
+            #coach-panel { width: 492px; font-size: 1.25rem; }
             #coach-actions { flex-flow: row wrap; }
-            #coach-actions button { width: auto; flex: 1 0 140px; font-size: 0.95rem; text-align: center; }
+            #coach-actions button { width: auto; flex: 1 0 200px; }
             body.learn-mode .left-slot { align-items: center; min-height: 0; }
             body.learn-mode #side-panel { flex: none; max-height: none; }
 
-            .right-slot {
-                position: fixed; top: 12px; right: 12px; z-index: 1100; /* above the speech bubble */
-                width: auto; margin: 0;
+            .sheet, #menu-dialog {
+                width: 100vw; margin: auto 0 0; border-width: 1px 0 0; border-radius: 20px 20px 0 0;
             }
-            .right-action-area { flex-direction: row-reverse; align-items: flex-start; }
-            .right-top-bar { flex-direction: row; width: auto; }
-            #settings-panel, #extra-panel { left: auto; right: 0; top: 52px; }
+            .sheet-content { padding: 18px 24px calc(24px + env(safe-area-inset-bottom)); }
+        }
+        @media (max-width: 720px) and (pointer: coarse) {
+            :root { --control-height: 68px; --control-font: 1.35rem; }
+            .icon { width: 34px; height: 34px; }
+            .header-logo { height: 44px; }
+            h1 { font-size: 2.2rem; }
+            .sheet-title h2, .gameover-box h2 { font-size: 1.6rem; }
+            #info, .chess-clock, .confirm-box p, .gameover-box p { font-size: 1.35rem; }
+            #score-display, .panel-box, .panel-title, .credits-container, .credits-label { font-size: 1.2rem; }
+            .clock-time { font-size: 1.5rem; }
+            .panel-scroll-content, .ai-pv-line, .purple-print { font-size: 1.1rem; }
+            #game-bar button { font-size: 1.2rem; }
+            /* Over the title, so that the turn stays visible */
+            #speech-bubble { top: -124px; font-size: 1.2rem; width: max-content; max-width: 460px; }
+            #speech-bubble::after { display: none; }
+            .confirm-box, .gameover-box { max-width: 420px; }
+            .promo-btn { width: 90px; height: 90px; }
         }
     </style>
 </head>
@@ -752,8 +807,9 @@
 
 <header class="header">
     <h1>LokiChess</h1>
-    <img src="chess_images/logo1.png" alt="LokiChess logo – chess game by JP Hakoluoto" class="header-logo" onerror="this.style.display='none'">
-    <span class="version">v0.10.0</span>
+    <button class="logo-btn" onclick="openTricks()" aria-label="Loki">
+        <img src="chess_images/logo1.png" alt="LokiChess logo – chess game by JP Hakoluoto" class="header-logo" onerror="this.style.display='none'">
+    </button>
 </header>
 
 <section class="visually-hidden" aria-label="About LokiChess">
@@ -761,8 +817,7 @@
     <p>LokiChess is a free, open source chess game that runs in your browser. Play against Loki, an AI opponent
     powered by the Stockfish 19 chess engine with five difficulty levels from beginner to grandmaster, or play
     a friend on the same device. Features include live position evaluation, move hints, an autoplay mode,
-    recognition of more than one hundred chess openings, Fischer chess clocks, board themes and music, plus
-    playful twists such as Drunk Loki, Switcharoo and Revolver.</p>
+    recognition of more than one hundred chess openings, Fischer chess clocks, board themes and music.</p>
     <p>LokiChess is created by JP Hakoluoto and released under the GNU General Public License v3.</p>
 </section>
 
@@ -774,22 +829,22 @@
 <div class="game-layout">
     <div class="left-slot">
         <div id="coach-panel">
-            <div class="panel-title">🎓 Learn with Loki</div>
+            <div class="panel-title"><span data-icon="learn"></span> Learn with Loki</div>
             <div id="coach-text" aria-live="polite"></div>
             <div id="coach-actions"></div>
         </div>
 
         <div id="side-panel">
             <div class="panel-box" id="ai-panel">
-                <div class="panel-title">🧠 Loki's Thinking & Analysis</div>
+                <div class="panel-title"><span data-icon="thoughts"></span> Loki's Thoughts</div>
                 <div class="panel-scroll-content" id="ai-log-content">Idle.</div>
             </div>
             <div class="panel-box" id="move-panel">
                 <div class="panel-title panel-title-row">
-                    <span>📜 Move Log</span>
+                    <span><span data-icon="log"></span> Move Log</span>
                     <span class="log-actions">
-                        <button class="log-action-btn" onclick="copyMoveLog()" title="Copy move log to clipboard" aria-label="Copy moves to clipboard">📋</button>
-                        <button class="log-action-btn" onclick="downloadMoveLog()" title="Download move log as a .txt file" aria-label="Download move log as a text file">💾</button>
+                        <button class="log-action-btn" onclick="copyMoveLog()" title="Copy move log to clipboard" aria-label="Copy moves to clipboard"><span data-icon="copy"></span></button>
+                        <button class="log-action-btn" onclick="downloadMoveLog()" title="Download move log as a .txt file" aria-label="Download move log as a text file"><span data-icon="download"></span></button>
                     </span>
                 </div>
                 <div class="panel-scroll-content" id="move-log-content">Game started.</div>
@@ -817,16 +872,6 @@
                     <div class="promo-btn" id="promo-N" onclick="selectPromotion('N')"></div>
                 </div>
                 
-                <div id="confirm-modal">
-                    <div class="confirm-box">
-                        <p>Are you sure you want to start a new game?</p>
-                        <div class="confirm-btns">
-                            <button class="confirm-btn-yes" onclick="confirmReset(true)">Yes</button>
-                            <button onclick="confirmReset(false)">Cancel</button>
-                        </div>
-                    </div>
-                </div>
-
                 <div id="autoplay-confirm-modal">
                     <div class="confirm-box">
                         <p>Are you sure you want to let Loki finish the game automatically?</p>
@@ -837,43 +882,11 @@
                     </div>
                 </div>
 
-                <div id="credits-modal">
-                    <div class="confirm-box">
-                        <p style="font-size: 1.15rem; font-weight: 600; color: #f0d9b5; margin-bottom: 12px; letter-spacing: 0.5px;">Credits</p>
-                        <div class="credits-container">
-                            <div class="credits-row">
-                                <span class="credits-label">Developer:</span> <span class="credits-val">JP Hakoluoto</span><span class="purple-print">(+Gemini)</span>
-                            </div>
-                            <div class="credits-row">
-                                <span class="credits-label">Music:</span> <span class="credits-val">JP Hakoluoto</span><span class="purple-print">(+Suno)</span>
-                            </div>
-                            <div class="credits-row">
-                                <span class="credits-label">GitHub:</span> <a href="https://github.com/jiidu/lokichess" target="_blank" rel="noopener" class="credits-link">jiidu/lokichess</a>
-                            </div>
-                            <div class="credits-row">
-                                <span class="credits-label">AI Engine:</span> <a href="https://stockfishchess.org" target="_blank" rel="noopener" class="credits-link">Stockfish 19</a>
-                            </div>
-                            <div class="credits-row">
-                                <span class="credits-label">Pieces:</span> <a href="https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces" target="_blank" rel="noopener" class="credits-link">Cburnett (Wikimedia)</a>
-                            </div>
-                            <div class="credits-row">
-                                <span class="credits-label">License:</span> <a href="https://github.com/jiidu/lokichess/blob/main/LICENSE" target="_blank" rel="noopener" class="credits-link">GPL-3.0</a>
-                            </div>
-                            <div class="credits-row">
-                                <span class="credits-label">More games by me:</span> <a href="https://jiidu.github.io/games/" target="_blank" rel="noopener" class="credits-link">jiidusoft</a>
-                            </div>
-                        </div>
-                        <div class="confirm-btns" style="margin-top: 16px;">
-                            <button class="confirm-btn-yes" onclick="closeCreditsModal()">Close</button>
-                        </div>
-                    </div>
-                </div>
-
                 <div id="gameover-modal">
                     <div class="gameover-box">
                         <h2 id="gameover-title">Victory!</h2>
                         <p id="gameover-msg">Checkmate!</p>
-                        <button id="gameover-review-btn" onclick="startReview()">🔍 Review my mistakes</button>
+                        <button id="gameover-review-btn" onclick="startReview()"><span data-icon="search"></span> Review my mistakes</button>
                         <button class="confirm-btn-yes" onclick="closeGameOverModal()">Play Again</button>
                     </div>
                 </div>
@@ -888,133 +901,220 @@
     </div>
 
     <div class="right-slot">
-        <div class="right-action-area">
-            <button class="icon-btn" id="toggle-ui-btn" onclick="toggleAllUIControls()" title="Hide/Show Menus">🔽</button>
-
-            <div class="right-top-bar" id="controls-bar">
-                <button class="icon-btn" id="settings-btn" onclick="toggleSettings()" title="Settings">⚙️</button>
-                <button class="icon-btn" onclick="requestReset()" title="New Game">🔄</button>
-                <button class="icon-btn" onclick="undoMove()" title="Undo Move">↩️</button>
-                <button class="icon-btn" id="hint-btn" onclick="requestHint()" title="Get Hint">💡</button>
-                <button class="icon-btn hide-in-learn" id="autoplay-btn" onclick="requestAutoplay()" title="Autoplay">▶️</button>
-                <button class="icon-btn hide-in-learn" onclick="toggleExtraMenu()" title="Extra Features">🧪</button>
-                <button class="icon-btn" id="learn-btn" onclick="toggleLearnMode()" title="Learn with Loki" aria-label="Learn with Loki" aria-pressed="false">🎓</button>
-                <button class="icon-btn" onclick="openCreditsModal()" title="Credits">📜</button>
-            </div>
-        </div>
-
-        <div id="extra-panel">
-            <button class="extra-btn" onclick="offerDrink()">🍹 Offer a Drink</button>
-            <button class="extra-btn" onclick="activateSwitcharoo()">🔄 Switcharoo</button>
-            <button class="extra-btn" onclick="activateRevolver()">🔫 Revolver</button>
-        </div>
-
-        <div id="settings-panel">
-            <div class="setting-item hide-in-learn">
-                <label for="mode">Mode: </label>
-                <select id="mode" onchange="saveSettings(); requestReset(this.value);">
-                    <option value="ai">Player vs Loki</option>
-                    <option value="pvp">Player vs Player</option>
-                </select>
-            </div>
-            <div class="setting-item learn-only">
-                <label for="learn-level">Your level: </label>
-                <select id="learn-level" onchange="onLearnLevelChange(); saveSettings();">
-                    <option value="beginner" selected>Beginner</option>
-                    <option value="hobbyist">Hobbyist</option>
-                </select>
-            </div>
-            <div class="setting-item hide-in-learn">
-                <label for="time-control">Time Control: </label>
-                <select id="time-control" onchange="saveSettings(); requestReset();">
-                    <option value="none" selected>No Clock (Off)</option>
-                    <option value="60|0">1 min (Bullet)</option>
-                    <option value="180|2">3 min | 2 sec (Fischer Blitz)</option>
-                    <option value="300|0">5 min (Blitz)</option>
-                    <option value="600|0">10 min (Rapid)</option>
-                    <option value="900|10">15 min | 10 sec (Fischer Rapid)</option>
-                </select>
-            </div>
-            <div class="setting-item">
-                <label for="difficulty">Difficulty: </label>
-                <select id="difficulty" onchange="onDifficultyChange(); saveSettings();">
-                    <option value="toddler">Toddler Loki (Skill 0)</option>
-                    <option value="puppy">Puppy Loki (d1)</option>
-                    <option value="loki">Loki (d3)</option>
-                    <option value="senior" selected>Senior Loki (d12)</option>
-                    <option value="gm">GM Loki (d18)</option>
-                </select>
-            </div>
-            <div class="setting-item">
-                <label for="theme">Theme: </label>
-                <select id="theme" onchange="changeTheme(this.value); saveSettings();">
-                    <option value="theme-classic" selected>Classic Wood</option>
-                    <option value="theme-blue">Lichess Blue</option>
-                    <option value="theme-emerald">Emerald Green</option>
-                    <option value="theme-wood">Dark Wood</option>
-                    <option value="theme-cyber">Cyberpunk</option>
-                    <option value="theme-glass">Glass (Frosted)</option>
-                </select>
-            </div>
-            <div class="setting-item">
-                <label for="texture">Texture: </label>
-                <select id="texture" onchange="changeTexture(this.value); saveSettings();">
-                    <option value="texture-flat" selected>Flat Modern</option>
-                    <option value="texture-wood">Wood Grain</option>
-                    <option value="texture-marble">Marble</option>
-                    <option value="texture-metal">Brushed Metal</option>
-                    <option value="texture-stone">Ancient Stone</option>
-                    <option value="texture-glass">Glass Frost</option>
-                </select>
-            </div>
-            <div class="setting-item">
-                <label for="music-track">Music: </label>
-                <select id="music-track" onchange="changeMusicTrack(this.value); saveSettings();">
-                    <option value="chess_music/music1.mp3">Track 1</option>
-                    <option value="chess_music/music2.mp3">Track 2</option>
-                    <option value="chess_music/music3.mp3">Track 3</option>
-                    <option value="chess_music/music4.mp3">Track 4</option>
-                    <option value="chess_music/music5.mp3">Track 5</option>
-                    <option value="chess_music/music6.mp3">Track 6</option>
-                    <option value="chess_music/music7.mp3">Track 7</option>
-                    <option value="chess_music/music8.mp3">Track 8</option>
-                    <option value="shuffle" selected>🔀 Shuffle All</option>
-                </select>
-            </div>
-            <div class="setting-item">
-                <label for="particles-toggle">Particles</label>
-                <input type="checkbox" id="particles-toggle" checked onchange="saveSettings();">
-            </div>
-            <div class="setting-item">
-                <label for="thoughts-toggle">Loki's Thoughts</label>
-                <input type="checkbox" id="thoughts-toggle" onchange="toggleSidePanels(); saveSettings();">
-            </div>
-            <div class="setting-item">
-                <label for="log-toggle">Move Log</label>
-                <input type="checkbox" id="log-toggle" onchange="toggleSidePanels(); saveSettings();">
-            </div>
-            <div class="setting-item">
-                <label for="sound-toggle">SFX</label>
-                <input type="checkbox" id="sound-toggle" checked onchange="saveSettings();">
-            </div>
-            <div class="setting-item">
-                <label for="music-toggle">Music</label>
-                <input type="checkbox" id="music-toggle" checked onchange="toggleMusic(); saveSettings();">
-            </div>
-            <div class="setting-item">
-                <label for="music-vol">Volume</label>
-                <input type="range" id="music-vol" min="0" max="1" step="0.1" value="0.3" oninput="updateMusicVol(); saveSettings();" style="width: 70px;">
-            </div>
+        <div id="game-bar">
+            <button onclick="openNewGameDialog()"><span data-icon="newGame"></span>New game</button>
+            <button onclick="undoMove()"><span data-icon="undo"></span>Undo</button>
+            <button id="hint-btn" onclick="requestHint()"><span data-icon="hint"></span>Hint</button>
+            <button id="stop-autoplay-btn" onclick="stopAutoplay()" hidden><span data-icon="stop"></span>Stop</button>
+            <button onclick="openDialog('menu-dialog')"><span data-icon="menu"></span>Menu</button>
         </div>
     </div>
 </div>
 
-<!-- Opening library, rules engine and coaching logic (these define globals), then the
-     Learn with Loki interface, which uses the main script below once a game starts -->
+<!-- Settings of the running game. Only the New game dialog changes them, when a game starts. -->
+<div hidden>
+    <select id="mode">
+        <option value="ai">Player vs Loki</option>
+        <option value="pvp">Player vs Player</option>
+    </select>
+    <select id="time-control">
+        <option value="none" selected>No Clock (Off)</option>
+        <option value="60|0">1 min (Bullet)</option>
+        <option value="180|2">3 min | 2 sec (Fischer Blitz)</option>
+        <option value="300|0">5 min (Blitz)</option>
+        <option value="600|0">10 min (Rapid)</option>
+        <option value="900|10">15 min | 10 sec (Fischer Rapid)</option>
+    </select>
+</div>
+
+<dialog class="sheet" id="new-game-dialog" aria-labelledby="new-game-title">
+    <div class="sheet-content">
+        <div class="sheet-title">
+            <h2 id="new-game-title">New game</h2>
+            <button class="close-btn" onclick="closeDialog('new-game-dialog')" aria-label="Close"><span data-icon="close"></span></button>
+        </div>
+        <div class="choices" role="radiogroup" aria-label="Opponent">
+            <label>
+                <input type="radio" name="new-game-mode" value="ai" onchange="updateNewGameFields()">
+                <span data-icon="loki"></span>Loki
+            </label>
+            <label>
+                <input type="radio" name="new-game-mode" value="pvp" onchange="updateNewGameFields()">
+                <span data-icon="friend"></span>Friend
+            </label>
+            <label>
+                <input type="radio" name="new-game-mode" value="learn" onchange="updateNewGameFields()">
+                <span data-icon="learn"></span>Learn
+            </label>
+        </div>
+        <div class="new-game-fields">
+            <div class="setting-item" data-modes="learn">
+                <label for="new-game-learn-level">Your level</label>
+                <select id="new-game-learn-level"></select>
+            </div>
+            <div class="setting-item" data-modes="ai learn">
+                <label for="new-game-difficulty">Difficulty</label>
+                <select id="new-game-difficulty"></select>
+            </div>
+            <div class="setting-item" data-modes="ai pvp">
+                <label for="new-game-time-control">Clock</label>
+                <select id="new-game-time-control"></select>
+            </div>
+        </div>
+        <button class="primary wide" onclick="startNewGame()">Start game</button>
+    </div>
+</dialog>
+
+<dialog class="sheet" id="menu-dialog" aria-labelledby="menu-title">
+    <div class="sheet-content">
+        <div class="sheet-title">
+            <h2 id="menu-title">Menu</h2>
+            <button class="close-btn" onclick="closeDialog('menu-dialog')" aria-label="Close"><span data-icon="close"></span></button>
+        </div>
+        <div class="choices">
+            <button data-tab="game" onclick="selectMenuTab('game')"><span data-icon="loki"></span>Game</button>
+            <button data-tab="look" onclick="selectMenuTab('look')"><span data-icon="look"></span>Look</button>
+            <button data-tab="sound" onclick="selectMenuTab('sound')"><span data-icon="sound"></span>Sound</button>
+            <button data-tab="about" onclick="selectMenuTab('about')"><span data-icon="about"></span>About</button>
+        </div>
+        <!-- The panels share one grid cell, so the menu keeps its size when the tab changes. -->
+        <div class="tab-panels">
+            <div data-tab-panel="game">
+                <div class="setting-item learn-only">
+                    <label for="learn-level">Your level</label>
+                    <select id="learn-level" onchange="onLearnLevelChange(); saveSettings();">
+                        <option value="beginner" selected>Beginner</option>
+                        <option value="hobbyist">Hobbyist</option>
+                    </select>
+                </div>
+                <div class="setting-item">
+                    <label for="difficulty">Difficulty</label>
+                    <select id="difficulty" onchange="onDifficultyChange(); saveSettings();">
+                        <option value="toddler">Toddler Loki (Skill 0)</option>
+                        <option value="puppy">Puppy Loki (d1)</option>
+                        <option value="loki">Loki (d3)</option>
+                        <option value="senior" selected>Senior Loki (d12)</option>
+                        <option value="gm">GM Loki (d18)</option>
+                    </select>
+                </div>
+                <div class="setting-item">
+                    <label for="thoughts-toggle">Loki's thoughts</label>
+                    <input type="checkbox" class="switch" id="thoughts-toggle" onchange="toggleSidePanels(); saveSettings();">
+                </div>
+                <div class="setting-item">
+                    <label for="log-toggle">Move log</label>
+                    <input type="checkbox" class="switch" id="log-toggle" onchange="toggleSidePanels(); saveSettings();">
+                </div>
+                <button class="wide hide-in-learn" id="autoplay-btn" onclick="requestAutoplay()"><span data-icon="play"></span>Let Loki finish the game</button>
+            </div>
+            <div data-tab-panel="look">
+                <div class="setting-item">
+                    <label for="theme">Theme</label>
+                    <select id="theme" onchange="changeTheme(this.value); saveSettings();">
+                        <option value="theme-classic" selected>Classic Wood</option>
+                        <option value="theme-blue">Lichess Blue</option>
+                        <option value="theme-emerald">Emerald Green</option>
+                        <option value="theme-wood">Dark Wood</option>
+                        <option value="theme-cyber">Cyberpunk</option>
+                        <option value="theme-glass">Glass (Frosted)</option>
+                    </select>
+                </div>
+                <div class="setting-item">
+                    <label for="texture">Texture</label>
+                    <select id="texture" onchange="changeTexture(this.value); saveSettings();">
+                        <option value="texture-flat" selected>Flat Modern</option>
+                        <option value="texture-wood">Wood Grain</option>
+                        <option value="texture-marble">Marble</option>
+                        <option value="texture-metal">Brushed Metal</option>
+                        <option value="texture-stone">Ancient Stone</option>
+                        <option value="texture-glass">Glass Frost</option>
+                    </select>
+                </div>
+                <div class="setting-item">
+                    <label for="particles-toggle">Particles</label>
+                    <input type="checkbox" class="switch" id="particles-toggle" checked onchange="saveSettings();">
+                </div>
+            </div>
+            <div data-tab-panel="sound">
+                <div class="setting-item">
+                    <label for="sound-toggle">Sound effects</label>
+                    <input type="checkbox" class="switch" id="sound-toggle" checked onchange="saveSettings();">
+                </div>
+                <div class="setting-item">
+                    <label for="music-toggle">Music</label>
+                    <input type="checkbox" class="switch" id="music-toggle" checked onchange="toggleMusic(); saveSettings();">
+                </div>
+                <div class="setting-item">
+                    <label for="music-track">Track</label>
+                    <select id="music-track" onchange="changeMusicTrack(this.value); saveSettings();">
+                        <option value="chess_music/music1.mp3">Track 1</option>
+                        <option value="chess_music/music2.mp3">Track 2</option>
+                        <option value="chess_music/music3.mp3">Track 3</option>
+                        <option value="chess_music/music4.mp3">Track 4</option>
+                        <option value="chess_music/music5.mp3">Track 5</option>
+                        <option value="chess_music/music6.mp3">Track 6</option>
+                        <option value="chess_music/music7.mp3">Track 7</option>
+                        <option value="chess_music/music8.mp3">Track 8</option>
+                        <option value="shuffle" selected>Shuffle all</option>
+                    </select>
+                </div>
+                <div class="setting-item">
+                    <label for="music-vol">Volume</label>
+                    <input type="range" id="music-vol" min="0" max="1" step="0.1" value="0.3" oninput="updateMusicVol(); saveSettings();">
+                </div>
+            </div>
+            <div data-tab-panel="about">
+                <div class="credits-container">
+                    <div class="credits-row">
+                        <span class="credits-label">Version:</span> <span class="credits-val version">v0.11.0</span>
+                    </div>
+                    <div class="credits-row">
+                        <span class="credits-label">Developer:</span> <span class="credits-val">JP Hakoluoto</span><span class="purple-print">(+Gemini)</span>
+                    </div>
+                    <div class="credits-row">
+                        <span class="credits-label">Music:</span> <span class="credits-val">JP Hakoluoto</span><span class="purple-print">(+Suno)</span>
+                    </div>
+                    <div class="credits-row">
+                        <span class="credits-label">GitHub:</span> <a href="https://github.com/jiidu/lokichess" target="_blank" rel="noopener" class="credits-link">jiidu/lokichess</a>
+                    </div>
+                    <div class="credits-row">
+                        <span class="credits-label">AI Engine:</span> <a href="https://stockfishchess.org" target="_blank" rel="noopener" class="credits-link">Stockfish 19</a>
+                    </div>
+                    <div class="credits-row">
+                        <span class="credits-label">Pieces:</span> <a href="https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces" target="_blank" rel="noopener" class="credits-link">Cburnett (Wikimedia)</a>
+                    </div>
+                    <div class="credits-row">
+                        <span class="credits-label">License:</span> <a href="https://github.com/jiidu/lokichess/blob/main/LICENSE" target="_blank" rel="noopener" class="credits-link">GPL-3.0</a>
+                    </div>
+                    <div class="credits-row">
+                        <span class="credits-label">More games by me:</span> <a href="https://jiidu.github.io/games/" target="_blank" rel="noopener" class="credits-link">jiidusoft</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</dialog>
+
+<dialog class="sheet" id="tricks-dialog" aria-labelledby="tricks-title">
+    <div class="sheet-content">
+        <div class="sheet-title">
+            <h2 id="tricks-title">Loki's tricks</h2>
+            <button class="close-btn" onclick="closeDialog('tricks-dialog')" aria-label="Close"><span data-icon="close"></span></button>
+        </div>
+        <button class="wide" onclick="offerDrink()"><span data-icon="drink"></span>Offer a drink</button>
+        <button class="wide" onclick="activateSwitcharoo()"><span data-icon="swap"></span>Switcharoo</button>
+        <button class="wide" onclick="activateRevolver()"><span data-icon="target"></span>Revolver</button>
+    </div>
+</dialog>
+
+<!-- Icons, opening library, rules engine and coaching logic (these define globals), then the
+     menus and the Learn with Loki interface, which use the main script below -->
+<script src="icons.js"></script>
 <script src="openings.js"></script>
 <script src="lessons.js"></script>
 <script src="chess-rules.js"></script>
 <script src="coach.js"></script>
+<script src="menus.js"></script>
 <script src="learn-mode.js"></script>
 
 <script>
@@ -1086,7 +1186,7 @@ const MUSIC_TRACKS = Array.from({ length: MUSIC_TRACK_COUNT }, (_, index) => `ch
 const EMOJI_PATTERN = /[\u{1F300}-\u{1F9FF}\u{2600}-\u{27BF}]/gu;
 
 // The modals live inside #board, so they are put back after every redraw.
-const BOARD_MODAL_IDS = ['promotion-modal', 'confirm-modal', 'autoplay-confirm-modal', 'credits-modal', 'gameover-modal'];
+const BOARD_MODAL_IDS = ['promotion-modal', 'autoplay-confirm-modal', 'gameover-modal'];
 
 const GREETINGS = [
     "Woof! Ready for a game?",
@@ -1099,9 +1199,8 @@ const GREETINGS = [
  * Game state
  * ===================================================================== */
 
-// The mode of the running game: 'ai', 'pvp' or 'learn', and the one waiting for confirmation
+// The mode of the running game: 'ai', 'pvp' or 'learn'
 let activeMode = 'ai';
-let requestedMode = 'ai';
 
 // Position
 let boardState;
@@ -1157,7 +1256,6 @@ let switcharooFirstPiece = null;
 let isRevolverActive = false;
 
 // Interface
-let isUIHidden = true;
 let musicStarted = false;
 let lastPlayedTrack = null;
 let speechBubbleTimer = null;
@@ -1599,7 +1697,10 @@ function playSound(type) {
  * ===================================================================== */
 
 function changeTheme(themeName) {
-    document.body.className = themeName;
+    // The body also has classes for the learn mode and the tricks, which must stay.
+    const oldThemes = [...document.body.classList].filter(name => name.startsWith('theme-'));
+    document.body.classList.remove(...oldThemes);
+    document.body.classList.add(themeName);
 }
 
 function changeTexture(textureName) {
@@ -1735,35 +1836,8 @@ function checkAndAnnounceOpening() {
 }
 
 /* =====================================================================
- * Menus and panels
+ * Side panels
  * ===================================================================== */
-
-function closeExtraMenu() {
-    byId('extra-panel').classList.remove('open');
-}
-
-function closeSettings() {
-    byId('settings-panel').classList.remove('open');
-    byId('settings-btn').classList.remove('active-btn');
-}
-
-function toggleAllUIControls() {
-    isUIHidden = !isUIHidden;
-    byId('controls-bar').style.display = isUIHidden ? 'none' : 'flex';
-    byId('toggle-ui-btn').textContent = isUIHidden ? '🔽' : '🔼';
-    if (isUIHidden) {
-        closeExtraMenu();
-        closeSettings();
-    }
-}
-
-function openCreditsModal() {
-    showModal('credits-modal');
-}
-
-function closeCreditsModal() {
-    hideModal('credits-modal');
-}
 
 function toggleSidePanels() {
     const showThoughts = byId('thoughts-toggle').checked;
@@ -1771,17 +1845,6 @@ function toggleSidePanels() {
     byId('ai-panel').style.display = showThoughts ? 'flex' : 'none';
     byId('move-panel').style.display = showLog ? 'flex' : 'none';
     byId('side-panel').style.display = (showThoughts || showLog) ? 'flex' : 'none';
-}
-
-function toggleSettings() {
-    closeExtraMenu();
-    const isOpen = byId('settings-panel').classList.toggle('open');
-    byId('settings-btn').classList.toggle('active-btn', isOpen);
-}
-
-function toggleExtraMenu() {
-    closeSettings();
-    byId('extra-panel').classList.toggle('open');
 }
 
 /* =====================================================================
@@ -1792,7 +1855,7 @@ const EXTRAS_LOG_COLOR = '#e67e22';
 const REVOLVER_LOG_COLOR = '#e74c3c';
 
 function offerDrink() {
-    closeExtraMenu();
+    closeDialog('tricks-dialog');
     isDrunkAI = true;
     playSound('drink');
     byId('info').textContent = `Turn: ${colorName(turn)} (Loki is drunk 🍹)`;
@@ -1800,7 +1863,7 @@ function offerDrink() {
 }
 
 function activateSwitcharoo() {
-    closeExtraMenu();
+    closeDialog('tricks-dialog');
     isSwitcharooActive = true;
     isRevolverActive = false;
     switcharooFirstPiece = null;
@@ -1809,7 +1872,7 @@ function activateSwitcharoo() {
 }
 
 function activateRevolver() {
-    closeExtraMenu();
+    closeDialog('tricks-dialog');
     isRevolverActive = true;
     isSwitcharooActive = false;
     document.body.classList.add('revolver-mode');
@@ -1906,48 +1969,32 @@ function fireRevolver(row, col) {
 }
 
 /* =====================================================================
- * New game, autoplay and confirmations
+ * New game and autoplay
  * ===================================================================== */
 
-function requestReset(mode = activeMode) {
-    requestedMode = mode;
-    showModal('confirm-modal');
-}
-
-function confirmReset(shouldReset) {
-    hideModal('confirm-modal');
-    if (shouldReset) {
-        activeMode = requestedMode;
-        resetGame();
-        return;
-    }
-    // The game goes on, so a mode picked in the menu does not take effect.
-    if (!isLearnMode()) byId('mode').value = activeMode;
-    saveSettings();
-}
-
-function setAutoplayButton(active) {
-    const autoplayButton = byId('autoplay-btn');
-    autoplayButton.classList.toggle('active-autoplay', active);
-    autoplayButton.textContent = active ? "⏹️" : "▶️";
+// While Loki plays both sides, a stop button takes the place of the hint button.
+function setAutoplayButtons(active) {
+    byId('autoplay-btn').disabled = active;
+    byId('hint-btn').hidden = active;
+    byId('stop-autoplay-btn').hidden = !active;
 }
 
 function requestAutoplay() {
-    if (isAutoplayActive) stopAutoplay();
-    else showModal('autoplay-confirm-modal');
+    closeDialog('menu-dialog');
+    showModal('autoplay-confirm-modal');
 }
 
 function confirmAutoplay(shouldStart) {
     hideModal('autoplay-confirm-modal');
     if (!shouldStart) return;
     isAutoplayActive = true;
-    setAutoplayButton(true);
+    setAutoplayButtons(true);
     triggerAIMove(turn === 'w');
 }
 
 function stopAutoplay() {
     isAutoplayActive = false;
-    setAutoplayButton(false);
+    setAutoplayButtons(false);
 }
 
 function resetGame() {
@@ -1957,7 +2004,6 @@ function resetGame() {
     isDrunkAI = false;
     lastAnnouncedOpening = "";
     openingHistoryMap = {};
-    byId('settings-btn').classList.remove('active-btn');
     hideModal('gameover-modal');
     setHintButtonBusy(false);
 
@@ -2079,7 +2125,7 @@ function undoMove() {
 function setHintButtonBusy(busy) {
     const hintButton = byId('hint-btn');
     hintButton.classList.toggle('active-hint', busy);
-    hintButton.innerHTML = busy ? `<span class="spinner"></span>` : "💡";
+    hintButton.querySelector('[data-icon]').innerHTML = busy ? '<span class="spinner"></span>' : iconHTML('hint');
 }
 
 // A short explanation of a move in plain language, for hints and the AI log.
@@ -3027,6 +3073,7 @@ function boardToFEN() {
  * Start-up
  * ===================================================================== */
 
+initMenus();
 initStockfish();
 initParticles();
 loadSettings();

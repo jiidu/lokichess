@@ -34,12 +34,13 @@ let suspendedGame = null;       // The game to return to after the exercises
  * Coach panel
  * ===================================================================== */
 
-// Actions are { label, onClick, isPrimary? }.
+// Actions are { icon?, label, onClick, isPrimary? }. The icons are in icons.js.
 function showCoach(text, actions) {
     byId('coach-text').textContent = text;
-    const buttons = actions.map(({ label, onClick, isPrimary }) => {
+    const buttons = actions.map(({ icon, label, onClick, isPrimary }) => {
         const button = document.createElement('button');
         button.textContent = label;
+        if (icon) button.insertAdjacentHTML('afterbegin', iconHTML(icon));
         button.classList.toggle('primary', !!isPrimary);
         button.addEventListener('click', onClick);
         return button;
@@ -49,8 +50,8 @@ function showCoach(text, actions) {
 
 function showGameCoach(text) {
     showCoach(text, [
-        { label: '💡 Hint', onClick: requestCoachHint },
-        { label: '📚 Lessons', onClick: openLessonMenu }
+        { icon: 'hint', label: 'Hint', onClick: requestCoachHint },
+        { icon: 'lessons', label: 'Lessons', onClick: openLessonMenu }
     ]);
 }
 
@@ -123,16 +124,9 @@ async function getTurnAnalysis(position) {
  * The coached game
  * ===================================================================== */
 
-// The toolbar button: starts learning, or goes back to the mode chosen in the settings.
-function toggleLearnMode() {
-    requestReset(isLearnMode() ? byId('mode').value : 'learn');
-}
-
 // Called by resetGame() in every mode; leaves the panel hidden outside the learn mode.
 function resetLearnMode() {
     document.body.classList.toggle('learn-mode', isLearnMode());
-    byId('learn-btn').classList.toggle('active-btn', isLearnMode());
-    byId('learn-btn').setAttribute('aria-pressed', isLearnMode());
     activeExercise = null;
     suspendedGame = null;
     pendingMistake = null;
@@ -253,9 +247,9 @@ async function reviewPlayerMove(played) {
 function askAboutMistake() {
     playSound('check');
     showCoach(`🤔 Are you sure about ${pendingMistake.notation}?\n${pendingMistake.explanation.focus}`, [
-        { label: '↩️ Try again', onClick: undoMove, isPrimary: true },
-        { label: '🔍 Show me why', onClick: showMistakeReason },
-        { label: '▶️ Play it anyway', onClick: keepMistake }
+        { icon: 'undo', label: 'Try again', onClick: undoMove, isPrimary: true },
+        { icon: 'search', label: 'Show me why', onClick: showMistakeReason },
+        { icon: 'play', label: 'Play it anyway', onClick: keepMistake }
     ]);
 }
 
@@ -266,8 +260,8 @@ function showMistakeReason() {
 
     if (explanation.reply) highlightMove(explanation.reply);
     showCoach(explanation.text + line, [
-        { label: '↩️ Try again', onClick: undoMove, isPrimary: true },
-        { label: '▶️ Play it anyway', onClick: keepMistake }
+        { icon: 'undo', label: 'Try again', onClick: undoMove, isPrimary: true },
+        { icon: 'play', label: 'Play it anyway', onClick: keepMistake }
     ]);
 }
 
@@ -328,7 +322,7 @@ function updateReviewButton() {
 async function finishLearnGame(played, isPlayersMove) {
     const board = boardState;
     updateReviewButton();
-    showCoach('Good game! Woof!', [{ label: '📚 Lessons', onClick: openLessonMenu }]);
+    showCoach('Good game! Woof!', [{ icon: 'lessons', label: 'Lessons', onClick: openLessonMenu }]);
 
     // A checkmate by the player needs no comment, but a draw may have thrown away a win.
     const isPlayersDraw = isPlayersMove && gameResult === '1/2-1/2';
@@ -370,7 +364,8 @@ function showReviewMoment(moments, index) {
         getHintMove: () => mistake.best,
         check: attempt => checkReviewMove(mistake, bestNotation, attempt),
         next: {
-            label: isLast ? '🏁 Finish the review' : '➡️ Next moment',
+            icon: isLast ? 'finish' : 'next',
+            label: isLast ? 'Finish the review' : 'Next moment',
             onClick: () => (isLast ? closeExercises() : showReviewMoment(moments, index + 1))
         }
     });
@@ -436,10 +431,10 @@ function showExerciseCoach(text, isSolved = false) {
     const { getHintMove, next } = activeExercise;
     const actions = [];
     if (isSolved) actions.push({ ...next, isPrimary: true });
-    if (!isSolved && getHintMove) actions.push({ label: '💡 Show the move', onClick: showExerciseHint });
-    actions.push({ label: '🔄 Start over', onClick: restartExercise });
-    if (!isSolved) actions.push({ label: '⏭️ Skip', onClick: next.onClick });
-    actions.push({ label: '✖️ Back to the game', onClick: closeExercises });
+    if (!isSolved && getHintMove) actions.push({ icon: 'hint', label: 'Show the move', onClick: showExerciseHint });
+    actions.push({ icon: 'restart', label: 'Start over', onClick: restartExercise });
+    if (!isSolved) actions.push({ icon: 'skip', label: 'Skip', onClick: next.onClick });
+    actions.push({ icon: 'close', label: 'Back to the game', onClick: closeExercises });
     showCoach(text, actions);
 }
 
@@ -506,7 +501,7 @@ function closeExercises() {
 function resumeLearnGame() {
     if (gameResult !== '*') {
         byId('info').textContent = 'Game Over!';
-        showCoach('Well done! Ready for a new game?', [{ label: '📚 Lessons', onClick: openLessonMenu }]);
+        showCoach('Well done! Ready for a new game?', [{ icon: 'lessons', label: 'Lessons', onClick: openLessonMenu }]);
         showModal('gameover-modal');
         return;
     }
@@ -542,13 +537,14 @@ function openLessonMenu() {
         const isDone = solvedCount === lesson.steps.length;
         const firstUnsolved = lesson.steps.findIndex(step => !solvedIds.has(step.id));
         return {
-            label: `${lesson.title} ${isDone ? '✅' : `(${solvedCount}/${lesson.steps.length})`}`,
+            icon: isDone ? 'check' : null,
+            label: isDone ? lesson.title : `${lesson.title} (${solvedCount}/${lesson.steps.length})`,
             onClick: () => showLessonStep(lesson, Math.max(0, firstUnsolved))
         };
     });
     showCoach('What would you like to practise?', [
         ...lessonActions,
-        { label: '✖️ Back to the game', onClick: resumeLearnGame }
+        { icon: 'close', label: 'Back to the game', onClick: resumeLearnGame }
     ]);
 }
 
@@ -568,7 +564,8 @@ function showLessonStep(lesson, index) {
             return verdict;
         },
         next: {
-            label: isLast ? '📚 More lessons' : '➡️ Next',
+            icon: isLast ? 'lessons' : 'next',
+            label: isLast ? 'More lessons' : 'Next',
             onClick: () => (isLast ? leaveLesson() : showLessonStep(lesson, index + 1))
         }
     });
