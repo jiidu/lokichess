@@ -1,5 +1,5 @@
 # LokiChess
-LokiChess - a free, open source chess game for the browser, created by **JP Hakoluoto**.
+LokiChess - a free, open source chess game for the browser.
 
 **Play now: https://lokichess.com**
 
@@ -24,6 +24,8 @@ More games by me: [jiidusoft](https://jiidu.github.io/games/).
 For developers, see [DEVELOPER.md](DEVELOPER.md).
 
 ## License
+
+Copyright (C) 2026 [JP Hakoluoto](https://github.com/jiidu)
 
 LokiChess is free software: you can redistribute it and/or modify it
 under the terms of the GNU General Public License as published by the
