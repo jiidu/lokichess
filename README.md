@@ -1,22 +1,23 @@
 # LokiChess
-LokiChess - an open source chess game with a few twists, created by **JP Hakoluoto**.
+LokiChess - a free, open source chess game for the browser, created by **JP Hakoluoto**.
 
 **Play now: https://lokichess.com**
 
-![A game of chess in the middlegame, with the turn and the evaluation above the board](docs/screenshot.webp)
+![A game of chess in the middlegame, with the turn and the evaluation above the board and the game buttons beside it](docs/screenshot.webp)
+
+<img src="docs/screenshot-phone.webp" width="280" alt="The New game dialog on a phone, with Loki, a friend or learning to choose from">
 
 More games by me: [jiidusoft](https://jiidu.github.io/games/).
 
 ## Features
 
 - Play chess in your browser against Loki, a Stockfish 19 AI with five difficulty levels, or against a friend
-- **Learn with Loki** (🎓 in the menu): Loki coaches your game, asks "are you sure?" when you slip, gives hints step by step and reviews your biggest mistakes afterwards; includes lessons from how the pieces move to forks, pins and skewers
+- **Learn with Loki** (New game → Learn): Loki coaches your game, asks "are you sure?" when you slip, gives hints step by step and reviews your biggest mistakes afterwards; includes lessons from how the pieces move to forks, pins and skewers
 - Live evaluation, best-line display, hints and autoplay
 - Recognises more than 100 openings, gambits and traps
 - Chess clock with Fischer increments
 - Copy the move log to the clipboard or download it as a text file (PGN format)
 - Full chess rules: castling, en passant, promotion, and draws by stalemate, threefold repetition, the 50-move rule and insufficient material
-- Twists: Drunk Loki, Switcharoo and Revolver
 - No installation, no build step and no external services: everything is served from this repository
 - Open-source code under the GPL v3
 
