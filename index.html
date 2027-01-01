@@ -69,7 +69,7 @@
         "playMode": ["SinglePlayer", "MultiPlayer"],
         "inLanguage": "en",
         "isAccessibleForFree": true,
-        "softwareVersion": "0.11.0",
+        "softwareVersion": "0.11.1",
         "license": "https://www.gnu.org/licenses/gpl-3.0.html",
         "codeRepository": "https://github.com/jiidu/lokichess",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
@@ -631,6 +631,8 @@
         /* Room for two rows in every mode, so the dialog does not jump when the opponent changes */
         .new-game-fields { min-height: calc(2 * (var(--control-height) + 10px)); }
 
+        .mode-info { margin: 4px 0 0; color: #ccc; font-size: var(--control-font); line-height: 1.35; }
+
         .setting-item {
             display: flex; align-items: center; justify-content: space-between; gap: 12px;
             min-height: calc(var(--control-height) + 10px); font-size: var(--control-font);
@@ -756,7 +758,7 @@
             .middle-column { position: relative; }
             #clock-black { top: 100px; }
             #clock-white { top: 148px; }
-            #game-bar { display: grid; grid-template-columns: 1fr 1fr; width: 250px; margin-top: 200px; }
+            #game-bar { display: grid; grid-template-columns: repeat(3, 1fr); width: 250px; margin-top: 200px; }
             #speech-bubble { top: 360px; left: calc(100% + 147px); width: max-content; max-width: 240px; box-sizing: border-box; }
             #speech-bubble::after { display: none; }
         }
@@ -902,7 +904,8 @@
 
     <div class="right-slot">
         <div id="game-bar">
-            <button onclick="openNewGameDialog()"><span data-icon="newGame"></span>New game</button>
+            <button onclick="openNewGameDialog()" title="New game"><span data-icon="newGame"></span>New</button>
+            <button onclick="openNewGameDialog('learn')" title="Learn with Loki"><span data-icon="learn"></span>Learn</button>
             <button onclick="undoMove()"><span data-icon="undo"></span>Undo</button>
             <button id="hint-btn" onclick="requestHint()"><span data-icon="hint"></span>Hint</button>
             <button id="stop-autoplay-btn" onclick="stopAutoplay()" hidden><span data-icon="stop"></span>Stop</button>
@@ -952,7 +955,8 @@
                 <label for="new-game-learn-level">Your level</label>
                 <select id="new-game-learn-level"></select>
             </div>
-            <div class="setting-item" data-modes="ai learn">
+            <p class="mode-info" data-modes="learn">Loki coaches your game and plays at your level. There are also lessons for beginners.</p>
+            <div class="setting-item" data-modes="ai">
                 <label for="new-game-difficulty">Difficulty</label>
                 <select id="new-game-difficulty"></select>
             </div>
@@ -987,7 +991,7 @@
                         <option value="hobbyist">Hobbyist</option>
                     </select>
                 </div>
-                <div class="setting-item">
+                <div class="setting-item hide-in-learn">
                     <label for="difficulty">Difficulty</label>
                     <select id="difficulty" onchange="onDifficultyChange(); saveSettings();">
                         <option value="toddler">Toddler Loki (Skill 0)</option>
@@ -1066,7 +1070,7 @@
             <div data-tab-panel="about">
                 <div class="credits-container">
                     <div class="credits-row">
-                        <span class="credits-label">Version:</span> <span class="credits-val version">v0.11.0</span>
+                        <span class="credits-label">Version:</span> <span class="credits-val version">v0.11.1</span>
                     </div>
                     <div class="credits-row">
                         <span class="credits-label">Developer:</span> <span class="credits-val">JP Hakoluoto</span><span class="purple-print">(+Gemini)</span>
@@ -1389,14 +1393,20 @@ function loadSettings() {
     }
 }
 
+// When learning, the player's own level also decides how well Loki plays.
+function getActiveDifficulty() {
+    const key = isLearnMode() ? getCoachLevel().opponent : byId('difficulty').value;
+    return DIFFICULTY_LEVELS[key];
+}
+
 function getActiveDifficultyName() {
     if (isDrunkAI) return DRUNK_LOKI_NAME;
-    const level = DIFFICULTY_LEVELS[byId('difficulty').value];
+    const level = getActiveDifficulty();
     return level ? level.name : "Loki";
 }
 
 function getActiveDifficultySearch() {
-    return DIFFICULTY_LEVELS[byId('difficulty').value] || DEFAULT_SEARCH;
+    return getActiveDifficulty() || DEFAULT_SEARCH;
 }
 
 function onDifficultyChange() {

@@ -28,10 +28,11 @@
     const MINOR_PIECE_VALUE = 3;
     const FORK_MIN_TARGETS = 2;
 
-    // Smallest loss in centipawns that Loki interrupts for (one pawn is 100).
+    // interruptLossCp: smallest loss in centipawns that Loki interrupts for (one pawn is 100).
+    // opponent: how well Loki plays, a key of DIFFICULTY_LEVELS in index.html.
     const COACH_LEVELS = {
-        beginner: { interruptLossCp: 200, showsThreats: true, showsContinuation: false },
-        hobbyist: { interruptLossCp: 100, showsThreats: false, showsContinuation: true }
+        beginner: { opponent: 'puppy', interruptLossCp: 200, showsThreats: true, showsContinuation: false },
+        hobbyist: { opponent: 'loki', interruptLossCp: 100, showsThreats: false, showsContinuation: true }
     };
     // Mistakes from this size on are kept for the review after the game.
     const REVIEW_LOSS_CP = 100;
