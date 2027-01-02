@@ -7,7 +7,7 @@ LokiChess - a free, open source chess game for the browser.
 
 <img src="docs/screenshot-phone.webp" width="280" alt="The New game dialog on a phone, with Loki, a friend or learning to choose from">
 
-More games by me: [jiidusoft](https://jiidu.github.io/games/).
+More games by me: [Jiidu's Workshop](https://jiidu.github.io/workshop/#games).
 
 ## Features
 
