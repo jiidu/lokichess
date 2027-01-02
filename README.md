@@ -78,6 +78,11 @@ The chess piece images in `chess_images/pieces/` are by
 from Wikimedia Commons, used under the GNU GPL (they are also available
 under the BSD license, GFDL and CC BY-SA 3.0).
 
+## Music
+
+The music in `chess_music/` is by JP Hakoluoto, made with
+[Suno](https://suno.com).
+
 ## Contributions and Modified Versions
 
 Ideas, code and media are all welcome! I make my projects in the hope that others will enjoy them and find them useful too, so feel free to join in. See [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
