@@ -29,7 +29,7 @@
     const FORK_MIN_TARGETS = 2;
 
     // interruptLossCp: smallest loss in centipawns that Loki interrupts for (one pawn is 100).
-    // opponent: how well Loki plays, a key of DIFFICULTY_LEVELS in index.html.
+    // opponent: how well Loki plays, a key of DIFFICULTY_LEVELS in game-state.js.
     const COACH_LEVELS = {
         beginner: { opponent: 'puppy', interruptLossCp: 200, showsThreats: true, showsContinuation: false },
         hobbyist: { opponent: 'loki', interruptLossCp: 100, showsThreats: false, showsContinuation: true }
