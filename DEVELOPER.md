@@ -17,7 +17,7 @@ This guide is for developers who want to understand, run or change LokiChess. Fo
 
 ## Overview
 
-LokiChess is a single-page browser chess game by JP Hakoluoto with no dependencies to install (v0.11.1). It is one `index.html`, the dialogs and icons (`menus.js`, `icons.js`), a rules engine (`chess-rules.js`), a coaching module (`coach.js`, `learn-mode.js`) and data files for openings and lessons, with Stockfish 19 as the AI opponent. It is served as static files from GitHub Pages at [lokichess.com](https://lokichess.com). License: GPL-3.0-or-later with additional attribution terms (see [LICENSE](LICENSE)).
+LokiChess is a single-page browser chess game by JP Hakoluoto with no dependencies to install (v0.11.2). It is the page (`index.html`, `style.css`), one script for each feature of the game (such as `board.js`, `moves.js` and `stockfish.js`), the dialogs and icons (`menus.js`, `icons.js`), a rules engine (`chess-rules.js`), a coaching module (`coach.js`, `learn-mode.js`) and data files for openings and lessons, with Stockfish 19 as the AI opponent. It is served as static files from GitHub Pages at [lokichess.com](https://lokichess.com). License: GPL-3.0-or-later with additional attribution terms (see [LICENSE](LICENSE)).
 
 Features:
 
@@ -48,11 +48,25 @@ To upgrade the engine, take the `stockfish-NN-lite-single.js` and `.wasm` files 
 
 ## Repository structure
 
-The UI lives in `index.html` (about 3,000 lines): CSS at the top, then the markup, then one inline `<script>` holding the game logic. The script starts with named constants (difficulty levels, timings, sizes) and the game state, then one section per feature, each headed by a `/* ==== */` comment. The chess rules live in `chess-rules.js`, which has no DOM access and is shared with the tests.
+The markup is in `index.html` and the styles in `style.css`. The game logic has one script for each feature, and `game-state.js` holds the named constants (difficulty levels, timings, sizes) and the game state that they share. The chess rules live in `chess-rules.js`, which has no DOM access and is shared with the tests.
 
 ```
 lokichess/
-├── index.html                    # UI: styles, markup, game flow, Stockfish, effects
+├── index.html                    # markup, and the order in which the scripts load
+├── style.css                     # all styles
+├── game-state.js                 # the constants, the state of the game and small helpers
+├── settings.js                   # the settings, saved in localStorage
+├── clock.js                      # the chess clock
+├── effects.js                    # background particles and confetti
+├── audio.js                      # sound effects, themes and music
+├── side-panels.js                # the speech bubble, the opening names and the side panels
+├── extras.js                     # Drunk Loki, Switcharoo and Revolver
+├── game-flow.js                  # new game, autoplay, undo, hints and the AI log
+├── move-log.js                   # the move log, the score and the export in PGN format
+├── board.js                      # drawing the board, and moving by dragging and tapping
+├── moves.js                      # making a move and ending the game
+├── stockfish.js                  # the Stockfish engine in a Web Worker, spoken to over UCI
+├── main.js                       # starts the game when the other scripts are loaded
 ├── chess-rules.js                # rules engine: move generation, SAN, FEN, draws, perft
 ├── menus.js                      # New game, Menu and Loki's tricks dialogs
 ├── icons.js                      # ICONS: the SVG icon set of the interface
@@ -79,7 +93,7 @@ lokichess/
 └── LICENSE                       # GPL-3.0 + Section 7 additional terms
 ```
 
-`icons.js`, `openings.js`, `lessons.js`, `chess-rules.js`, `coach.js`, `menus.js` and `learn-mode.js` are loaded with plain `<script>` tags before the main script. `CHESS_OPENINGS` and the rules functions (`getLegalMoves`, `applyMove`, `moveToSAN`, `toFEN` …) become globals; in Node.js `chess-rules.js` exports the same functions through `module.exports`. The main script ends by calling `initMenus()`, `initStockfish()`, `initParticles()`, `loadSettings()` and `resetGame()`, in that order.
+`icons.js`, `openings.js`, `lessons.js`, `chess-rules.js`, `coach.js`, `menus.js` and `learn-mode.js` are loaded first, and then the game scripts from `game-state.js` to `main.js`. All are plain `<script>` tags that share one global scope, so a file can use a constant of another file while it loads only if that file comes before it. `CHESS_OPENINGS` and the rules functions (`getLegalMoves`, `applyMove`, `moveToSAN`, `toFEN` …) become globals; in Node.js `chess-rules.js` exports the same functions through `module.exports`. `main.js` starts the game by calling `initMenus()`, `initStockfish()`, `initParticles()`, `loadSettings()` and `resetGame()`, in that order.
 
 All game state is held in top-level `let` variables rather than in a class or store. The most important ones:
 
@@ -140,21 +154,22 @@ Debugging tips:
 
 ## Key modules
 
-The script is organised by feature. Approximate line numbers refer to `index.html` at v0.11.1.
+Each feature has a file of its own.
 
-| Area | Main functions | Lines |
+| Area | Main functions | File |
 | --- | --- | --- |
-| Constants, state and helpers | `DIFFICULTY_LEVELS`, `byId`, `isLearnMode`, `addAILogMessage` | 1121–1340 |
-| Settings | `SETTINGS_FIELDS`, `saveSettings`, `loadSettings`, `onDifficultyChange` | 1341–1406 |
-| Clock | `initClocks`, `tickClock`, `updateClockUI`, `handleTimeout` | 1407–1507 |
-| Effects and audio | `initParticles`, `TONE_EFFECTS`, `playSound`, `changeMusicTrack`, `playRandomTrack` | 1508–1778 |
-| Openings and side panels | `checkAndAnnounceOpening`, `findOpening`, `showSpeechBubble`, `toggleSidePanels` | 1779–1848 |
-| Extras | `offerDrink`, `executeSwitcharoo`, `activateRevolver`, `fireRevolver` | 1849–1969 |
-| Game lifecycle | `resetGame`, `saveGameState`, `undoMove`, `requestHint` | 1970–2237 |
-| Move log and export | `rebuildMoveLogUI`, `buildPGN`, `copyMoveLog`, `downloadMoveLog` | 2238–2407 |
-| Rendering and input | `drawBoard`, `startDrag`, `endDrag`, `handleSquareClick`, `playPlayerMove` | 2408–2692 |
-| Move execution | `executeMove`, `endGameIfOver`, `getDrawReason`, `triggerGameOver` | 2693–2885 |
-| Engine (Stockfish) | `initStockfish`, `requestEngineSearch`, `handleEngineMessage`, `triggerAIMove`, `animateAIMove`, `boardToFEN` | 2886–3070 |
+| Constants, state and helpers | `DIFFICULTY_LEVELS`, `byId`, `isLearnMode`, `addAILogMessage` | `game-state.js` |
+| Settings | `SETTINGS_FIELDS`, `saveSettings`, `loadSettings`, `onDifficultyChange` | `settings.js` |
+| Clock | `initClocks`, `tickClock`, `updateClockUI`, `handleTimeout` | `clock.js` |
+| Effects | `initParticles`, confetti | `effects.js` |
+| Audio | `TONE_EFFECTS`, `playSound`, `changeMusicTrack`, `playRandomTrack` | `audio.js` |
+| Openings and side panels | `checkAndAnnounceOpening`, `findOpening`, `showSpeechBubble`, `toggleSidePanels` | `side-panels.js` |
+| Extras | `offerDrink`, `executeSwitcharoo`, `activateRevolver`, `fireRevolver` | `extras.js` |
+| Game lifecycle | `resetGame`, `saveGameState`, `undoMove`, `requestHint` | `game-flow.js` |
+| Move log and export | `rebuildMoveLogUI`, `buildPGN`, `copyMoveLog`, `downloadMoveLog` | `move-log.js` |
+| Rendering and input | `drawBoard`, `startDrag`, `endDrag`, `handleSquareClick`, `playPlayerMove` | `board.js` |
+| Move execution | `executeMove`, `endGameIfOver`, `getDrawReason`, `triggerGameOver` | `moves.js` |
+| Engine (Stockfish) | `initStockfish`, `requestEngineSearch`, `handleEngineMessage`, `triggerAIMove`, `animateAIMove`, `boardToFEN` | `stockfish.js` |
 
 ### Menus and icons (`menus.js`, `icons.js`)
 
@@ -245,7 +260,7 @@ Every push to `main` runs the tests and, if they pass, deploys the whole reposit
 
 **Branching.** Work is done on `dev` and merged to `main` through pull requests. Merging to `main` is the release.
 
-**Versioning.** The version string is hard-coded in the About tab of the Menu (`<span class="credits-val version">v0.11.1</span>`), and repeated in `package.json` and in the JSON-LD `softwareVersion`. Bump them by hand in the same commit as the change and put the version in the commit message (e.g. "Improved mobile controls, v0.8.12").
+**Versioning.** The version string is hard-coded in the About tab of the Menu (`<span class="credits-val version">v0.11.2</span>`), and repeated in `package.json` and in the JSON-LD `softwareVersion`. Bump them by hand in the same commit as the change and put the version in the commit message (e.g. "Improved mobile controls, v0.8.12").
 
 **Manual test checklist before merging to `main`:**
 
@@ -264,7 +279,7 @@ Every push to `main` runs the tests and, if they pass, deploys the whole reposit
 
 ## Contributing
 
-Fork the repo, branch from `dev`, run `npm test`, bump the version, and open a pull request to `dev`. Keep chess rules in `chess-rules.js` and coaching logic in `coach.js` (pure functions, no DOM), and UI code in `index.html`, `menus.js` and `learn-mode.js`.
+Fork the repo, branch from `dev`, run `npm test`, bump the version, and open a pull request to `dev`. Keep chess rules in `chess-rules.js` and coaching logic in `coach.js` (pure functions, no DOM), and UI code in the file of its feature.
 
 LokiChess is GPL-3.0-or-later with additional terms under Section 7 (see the top of [LICENSE](LICENSE)). Forks and modified versions must keep a visible credit to the original project and its author ("Based on LokiChess by JP Hakoluoto – https://github.com/jiidu/lokichess") in the README, the source file headers and the in-game credits (the About tab); they must be marked as modified, with the date; and they must not imply that they are the original or endorsed by the author.
 
@@ -287,6 +302,5 @@ Code conventions:
 
 ## Ideas for further development
 
-- Split the rest of the script (engine, clock, UI) into modules like `chess-rules.js` to make testing and review easier.
 - Browser end-to-end tests (for example with Playwright) for drag, tap, promotion and the Extras.
 - PGN/FEN import.

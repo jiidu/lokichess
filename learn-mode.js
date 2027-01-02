@@ -4,7 +4,7 @@
  * Licensed under the GNU GPL v3 or later, with additional terms (see LICENSE).
  *
  * Interface and game flow only. The coaching logic is in coach.js, the lessons are in
- * lessons.js, and the board and the engine queue are in index.html.
+ * lessons.js, and the board is in board.js and the engine queue in stockfish.js.
  */
 
 const COACH_SEARCH = { depth: 14, moveTime: 1000, skill: 20 };

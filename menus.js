@@ -3,7 +3,7 @@
  * Copyright (c) 2026 JP Hakoluoto - https://github.com/jiidu/lokichess
  * Licensed under the GNU GPL v3 or later, with additional terms (see LICENSE).
  *
- * Interface only. The settings and the game flow are in index.html.
+ * Interface only. The settings are in settings.js and the game flow in game-flow.js.
  */
 
 // The choices in the New game dialog and the settings they change when the game starts.
